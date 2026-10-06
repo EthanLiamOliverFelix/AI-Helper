@@ -30,6 +30,12 @@ export interface DataCenterOperationResult {
 }
 
 export type DataCenterKey =
+  | 'tutorial-knowledge'
+  | 'paper-library'
+  | 'note-tree-order'
+  | 'learning-plans'
+  | 'research-learning'
+  | 'research-workspace'
   | 'settings'
   | 'ai-config'
   | 'practice-review'
@@ -47,21 +53,27 @@ export type DataCenterKey =
   | 'qoj-archive'
 
 const legacyKeys: Record<DataCenterKey, string> = {
-  settings: 'acm-helper-settings',
-  'ai-config': 'acm-helper-ai-config',
-  'practice-review': 'acm-helper-practice-review-v1',
-  'problem-sets': 'acm-helper-problem-sets-v1',
-  'problem-set-groups': 'acm-helper-problem-set-groups-v1',
-  'contest-favorites': 'acm-helper-contest-favorites-v1',
-  'local-test-cases': 'acm-helper-local-test-cases-v1',
-  'ui-layout': 'acm-helper-layout',
-  'ui-workbench': 'acm-helper-workbench-v1',
-  'workspace-tree-state': 'acm-helper-workspace-tree-state-v1',
-  'workspace-active-root': 'acm-helper-workspace-active-root-v1',
-  'submit-pane-sizes': 'acm-helper-submit-pane-sizes',
-  'show-problem-tags': 'acm-helper-show-problem-tags',
-  'problem-catalog': 'acm-helper-problem-catalog-v1',
-  'qoj-archive': 'acm-helper-qoj-archive-v1',
+  'tutorial-knowledge':'ai-helper-tutorial-knowledge-v1',
+  'paper-library':'ai-helper-paper-library-v1',
+  'note-tree-order':'ai-helper-note-tree-order-v1',
+  'learning-plans': 'ai-helper-learning-plans-v1',
+  'research-learning': 'ai-helper-research-learning-v1',
+  'research-workspace': 'ai-helper-research-workspace-v1',
+  settings: 'ai-helper-settings',
+  'ai-config': 'ai-helper-ai-config',
+  'practice-review': 'ai-helper-practice-review-v1',
+  'problem-sets': 'ai-helper-problem-sets-v1',
+  'problem-set-groups': 'ai-helper-problem-set-groups-v1',
+  'contest-favorites': 'ai-helper-contest-favorites-v1',
+  'local-test-cases': 'ai-helper-local-test-cases-v1',
+  'ui-layout': 'ai-helper-layout',
+  'ui-workbench': 'ai-helper-workbench-v1',
+  'workspace-tree-state': 'ai-helper-workspace-tree-state-v1',
+  'workspace-active-root': 'ai-helper-workspace-active-root-v1',
+  'submit-pane-sizes': 'ai-helper-submit-pane-sizes',
+  'show-problem-tags': 'ai-helper-show-problem-tags',
+  'problem-catalog': 'ai-helper-problem-catalog-v1',
+  'qoj-archive': 'ai-helper-qoj-archive-v1',
 }
 
 const cache = new Map<DataCenterKey, unknown>()
@@ -101,7 +113,7 @@ export async function initializeDataCenter() {
     }
     void invoke('ensure_daily_data_center_backup').catch((error) => console.warn('自动备份失败', error))
   } catch (error) {
-    console.error('数据中心初始化失败，临时使用旧版浏览器存储', error)
+    console.error('数据中心初始化失败，临时使用 AI Helper 浏览器存储', error)
     backendAvailable = false
     for (const key of Object.keys(legacyKeys) as DataCenterKey[]) {
       const value = readLegacy(key)

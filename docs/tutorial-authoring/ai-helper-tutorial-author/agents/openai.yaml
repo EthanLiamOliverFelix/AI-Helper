@@ -1,0 +1,4 @@
+interface:
+  display_name: "AI Helper 教程编写"
+  short_description: "覆盖C系列基础与E系列拓展，按章续写教程、题单及验收并审校汇总"
+  default_prompt: "使用 $ai-helper-tutorial-author 编写指定C或E模块的剩余章节，复用已有教材，配套固定题单与验收并审校汇总。"

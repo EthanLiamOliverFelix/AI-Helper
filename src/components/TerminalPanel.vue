@@ -4,16 +4,17 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
+import { useSettingsStore } from '../stores/settingsStore'
 import { useProblemStore } from '../stores/problemStore'
 import { useWorkbenchStore } from '../stores/workbenchStore'
-import type { RunDiagnostic } from '../utils/runDiagnostics'
 import { usePointerResize } from '../composables/usePointerResize'
 
-const props = defineProps<{ visible: boolean; diagnostic?: RunDiagnostic | null }>()
+const props = defineProps<{ visible: boolean }>()
 const store = useProblemStore()
+const settings = useSettingsStore()
 const workbench = useWorkbenchStore()
 const { startPointerResize } = usePointerResize()
-type Session = { key: number; id?: number; label: string; directory: string; terminal: Terminal; fit: FitAddon; host?: HTMLElement; observer?: ResizeObserver; busy: boolean; exited: boolean; disposed: boolean; error: string; pending: string; queue: Promise<void>; starting?: Promise<void> }
+type Session = { checkOutput?: boolean; key: number; id?: number; label: string; directory: string; interpreter: string; condaExecutable: string; terminal: Terminal; fit: FitAddon; host?: HTMLElement; observer?: ResizeObserver; busy: boolean; exited: boolean; disposed: boolean; error: string; pending: string; queue: Promise<void>; starting?: Promise<void> }
 const sessions = ref<Session[]>([])
 const selected = ref(0)
 const active = computed(() => sessions.value.find(session => session.key === selected.value))
@@ -23,10 +24,8 @@ const body = ref<HTMLElement>()
 let nextKey = 0
 let disposed = false
 let lastRequest = 0
+let lastCheckReport = 0
 let themeObserver: MutationObserver | undefined
-let initialized = false
-let lastDiagnostic: RunDiagnostic | null | undefined
-let diagnosticQueue = Promise.resolve()
 
 function updateTheme(session: Session) {
   if (!session.host) return
@@ -50,18 +49,39 @@ function mountHost(session: Session, element: unknown) {
   session.host = markRaw(element)
   session.terminal.open(element)
   updateTheme(session)
-  session.terminal.onData(data => { void send(session, data) })
+  if (!session.checkOutput) session.terminal.onData(data => { void send(session, data) })
   session.observer = markRaw(new ResizeObserver(() => resize(session)))
   session.observer.observe(element)
 }
-async function createSession() {
+async function showCheckOutput() {
+  let session = sessions.value.find(item => item.checkOutput)
+  if (!session) {
+    const terminal = markRaw(new Terminal({fontSize:13 * settings.regionZoom.terminal,fontFamily:'"Cascadia Mono", Consolas, monospace',disableStdin:true,scrollback:5000}))
+    const fit = markRaw(new FitAddon()); terminal.loadAddon(fit)
+    session = reactive<Session>({key:++nextKey,checkOutput:true,label:'答案检查',directory:'',interpreter:'',condaExecutable:'',terminal,fit,busy:false,exited:false,disposed:false,error:'',pending:'',queue:markRaw(Promise.resolve())})
+    sessions.value.push(session)
+    lastCheckReport = 0
+  }
+  selected.value = session.key
+  for (const report of workbench.terminalCheckReports.filter(item => item.sequence > lastCheckReport)) {
+    const label = {running:'检查中',passed:'已通过',failed:'未通过',error:'检查异常'}[report.status]
+    session.terminal.writeln(`\r\n[${label}] ${report.title}\r\n${report.path}`)
+    session.terminal.writeln((report.output || '检查结束，没有额外输出。').replace(/\r?\n/g,'\r\n'))
+    lastCheckReport = report.sequence
+  }
+  await nextTick(); resize(session); session.terminal.focus()
+}
+async function createSession(targetPath?: string) {
   error.value = ''
-  const path = store.draftPath || null
+  const path = targetPath || store.draftPath || null
+  const interpreter = settings.toolchainPaths.pythonInterpreter
+  const condaExecutable = settings.toolchainPaths.condaExecutable
+  const environmentLabel = interpreter.split(/[\\/]/).slice(-2).join('/') || '系统 Python'
   const key = ++nextKey
-  const terminal = markRaw(new Terminal({ fontSize: 13, fontFamily: '"Cascadia Mono", Consolas, monospace', cursorBlink: true, scrollback: 5000 }))
+  const terminal = markRaw(new Terminal({ fontSize: 13 * settings.regionZoom.terminal, fontFamily: '"Cascadia Mono", Consolas, monospace', cursorBlink: true, scrollback: 5000 }))
   const fit = markRaw(new FitAddon())
   terminal.loadAddon(fit)
-  const session = reactive<Session>({ key, label: `${path?.split(/[\\/]/).pop() || 'PowerShell'} · ${key}`, directory: '', terminal, fit, busy: true, exited: false, disposed: false, error: '', pending: '', queue: markRaw(Promise.resolve()) })
+  const session = reactive<Session>({ key, label: `${environmentLabel} · ${key}`, directory: '', interpreter, condaExecutable, terminal, fit, busy: true, exited: false, disposed: false, error: '', pending: '', queue: markRaw(Promise.resolve()) })
   sessions.value.push(session)
   selected.value = key
   session.starting = markRaw((async () => {
@@ -75,7 +95,7 @@ async function createSession() {
         if (message.data.length) terminal.write(new Uint8Array(message.data))
         if (message.exited) { session.exited = true; terminal.writeln('\r\n[终端已结束]') }
       }
-      const result = await invoke<{ id: number; directory: string }>('start_terminal', { path, cols: terminal.cols, rows: terminal.rows, output })
+      const result = await invoke<{ id: number; directory: string }>('start_terminal', { path, cols: terminal.cols, rows: terminal.rows, output, pythonInterpreter: interpreter || null, condaExecutable: condaExecutable || null })
       if (session.disposed || disposed) { await invoke('close_terminal', { id: result.id }); return }
       session.id = result.id
       session.directory = result.directory
@@ -96,19 +116,21 @@ async function removeSession(session: Session) {
   if (selected.value === session.key) selected.value = sessions.value[Math.min(index, sessions.value.length - 1)]?.key ?? 0
   if (session.id != null) await invoke('close_terminal', { id: session.id }).catch(cause => { error.value = String(cause) })
 }
-async function run(action: 'run' | 'compile-run' | 'compile') {
+async function run(action: 'run' | 'compile-run' | 'compile', targetPath?: string) {
   if (workbench.terminalRunning || active.value?.busy) return
   workbench.terminalRunning = true
   error.value = ''
   let session = active.value
   try {
+    await settings.save()
     await store.persistDraft()
-    if (!store.draftPath) throw new Error('请先修改并保存代码，再运行')
-    if (!session || session.exited || session.id == null) session = await createSession()
+    const path = targetPath || store.draftPath
+    if (!path) throw new Error('请先修改并保存代码，再运行')
+    if (!session || session.exited || session.id == null || session.interpreter !== settings.toolchainPaths.pythonInterpreter || session.condaExecutable !== settings.toolchainPaths.condaExecutable) session = await createSession(path)
     if (session.id == null || session.exited || session.disposed) return
     session.busy = true
     session.error = ''
-    const command = await invoke<string>('terminal_run_command', { path: store.draftPath, language: store.currentLanguage, action })
+    const command = await invoke<string>('terminal_run_command', { path, language: targetPath ? 'python' : store.currentLanguage, action })
     await send(session, command)
     session.terminal.focus()
   } catch (cause) { error.value = String(cause) }
@@ -126,35 +148,22 @@ async function handleRequest() {
   lastRequest = request.sequence
   if (active.value?.starting) await active.value.starting
   if (disposed) return
-  if (request.action !== 'show') await run(request.action === 'run' ? 'compile-run' : request.action === 'run-existing' ? 'run' : 'compile')
+  if (request.action === 'check-output') { await showCheckOutput(); return }
+  if (request.action !== 'show') await run(request.action === 'run' ? 'compile-run' : request.action === 'run-existing' ? 'run' : 'compile', request.path)
   else { if (!active.value) await createSession(); await nextTick(); resize(); active.value?.terminal.focus() }
 }
-function appendDiagnostic(diagnostic = props.diagnostic) {
-  if (!initialized || diagnostic === lastDiagnostic) return
-  lastDiagnostic = diagnostic
-  if (!diagnostic) return
-  diagnosticQueue = diagnosticQueue.then(async () => {
-    if (disposed) return
-    const session = active.value ?? await createSession()
-    await nextTick()
-    resize(session)
-    if (session.disposed || disposed) return
-    // Display CPH output directly; never send diagnostic text to the shell.
-    session.terminal.writeln(`\r\n\x1b[33m[CPH · ${diagnostic.title}]\x1b[0m`)
-    session.terminal.writeln(diagnostic.message.replace(/\r?\n/g, '\r\n'))
-    session.terminal.writeln('\r\n\x1b[90m[本次 CPH 运行已结束；终端可继续输入命令]\x1b[0m')
-    session.terminal.scrollToBottom()
-  }).catch(cause => { if (!disposed) error.value = String(cause) })
-}
-watch(() => props.diagnostic, value => appendDiagnostic(value))
 watch(() => workbench.terminalRequest.sequence, () => { void handleRequest() })
+watch(() => settings.regionZoom.terminal, async value => {
+  for (const session of sessions.value) session.terminal.options.fontSize = 13 * value
+  await nextTick()
+  for (const session of sessions.value) resize(session)
+})
 watch([selected, () => props.visible, () => sessions.value.length], async () => { await nextTick(); resize(); if (props.visible) active.value?.terminal.focus() })
 onMounted(async () => {
   themeObserver = new MutationObserver(() => sessions.value.forEach(updateTheme))
   themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-  await createSession()
-  initialized = true
-  if (!disposed) { appendDiagnostic(); await handleRequest() }
+  if (workbench.terminalRequest.action !== 'check-output') await createSession()
+  if (!disposed) await handleRequest()
 })
 onBeforeUnmount(() => {
   disposed = true

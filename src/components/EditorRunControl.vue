@@ -1,34 +1,14 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useProblemStore } from '../stores/problemStore'
 import { useWorkbenchStore } from '../stores/workbenchStore'
-
 const store = useProblemStore()
 const workbench = useWorkbenchStore()
-const root = ref<HTMLElement>()
-const open = ref(false)
-const label = computed(() => workbench.terminalRunMode === 'run' ? '运行' : '编译后运行')
-function dismiss(event: PointerEvent) {
-  if (event.target instanceof Node && !root.value?.contains(event.target)) open.value = false
-}
-function run() {
-  open.value = false
-  workbench.openTerminal(workbench.terminalRunMode === 'run' ? 'run-existing' : 'run')
-}
-onMounted(() => document.addEventListener('pointerdown', dismiss))
-onBeforeUnmount(() => document.removeEventListener('pointerdown', dismiss))
 </script>
-
 <template>
-  <div ref="root" class="editor-run" @keydown.esc="open = false">
-    <button :title="`${label}（终端）`" :aria-label="label" :disabled="workbench.terminalRunning || !store.currentCode.trim()" @click="run"><i class="codicon codicon-play" aria-hidden="true" /></button>
-    <button class="editor-run__arrow" title="选择运行方式" aria-label="选择运行方式" :aria-expanded="open" aria-haspopup="menu" @click="open = !open"><i class="codicon codicon-chevron-down" aria-hidden="true" /></button>
-    <div v-if="open" class="editor-run__menu" role="menu">
-      <button v-for="mode in (['run', 'compile-run'] as const)" :key="mode" role="menuitemradio" :aria-checked="workbench.terminalRunMode === mode" @click="workbench.terminalRunMode = mode; open = false">{{ mode === 'run' ? '运行' : '编译后运行' }}<span v-if="workbench.terminalRunMode === mode">✓</span></button>
-    </div>
+  <div v-if="store.currentLanguage === 'python'" class="editor-run">
+    <button title="使用所选 Python 在终端运行（Ctrl+F5）" aria-label="运行 Python" :disabled="workbench.terminalRunning || !store.currentCode.trim()" @click="workbench.openTerminal('run')"><i class="codicon codicon-play" aria-hidden="true" /></button>
   </div>
 </template>
-
 <style scoped>
 .editor-run { position: relative; display: flex; align-items: center; }
 .editor-run > button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 0; border-radius: 3px; padding: 0; background: transparent; color: var(--color-text-secondary); cursor: pointer; }

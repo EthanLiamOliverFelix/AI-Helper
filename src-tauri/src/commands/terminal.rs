@@ -68,7 +68,7 @@ fn open_shell(directory: &std::path::Path, cols: u16, rows: u16) -> Result<Shell
     #[cfg(windows)]
     let mut command = {
         let mut command = CommandBuilder::new("powershell.exe");
-        command.args(["-NoLogo", "-NoProfile", "-NoExit", "-Command", "[Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); $OutputEncoding = [Console]::OutputEncoding"]);
+        command.args(["-NoLogo", "-NoProfile", "-ExecutionPolicy", "Bypass", "-NoExit", "-Command", "[Console]::InputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new(); $OutputEncoding = [Console]::OutputEncoding"]);
         command
     };
     #[cfg(not(windows))]
@@ -108,6 +108,8 @@ pub async fn start_terminal(
     cols: u16,
     rows: u16,
     output: Channel<TerminalOutput>,
+    python_interpreter: Option<String>,
+    conda_executable: Option<String>,
 ) -> Result<TerminalInfo, String> {
     main_window(&window)?;
     let directory = workspace::terminal_directory(&app, path.as_deref())?;
@@ -115,7 +117,12 @@ pub async fn start_terminal(
     if registry.len() >= 32 {
         return Err("最多同时打开 32 个终端，请先关闭一个终端".into());
     }
-    let (session, mut reader, mut child) = open_shell(&directory, cols, rows)?;
+    let bootstrap = super::python_environment::terminal_bootstrap(python_interpreter.as_deref(), conda_executable.as_deref())?;
+    let (mut session, mut reader, mut child) = open_shell(&directory, cols, rows)?;
+    if !bootstrap.is_empty() {
+        session.writer.write_all(bootstrap.as_bytes()).map_err(|error| error.to_string())?;
+        session.writer.flush().map_err(|error| error.to_string())?;
+    }
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     registry.insert(id, session);
     let registry = sessions.0.clone();

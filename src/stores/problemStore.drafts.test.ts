@@ -14,6 +14,8 @@ beforeEach(() => {
   vi.useFakeTimers()
   mocks.invoke.mockImplementation(async command => command === 'load_problem_draft' ? null : command === 'save_draft' ? 'F:\\data-center\\solutions\\P1596.cpp' : undefined)
   setActivePinia(createPinia())
+  // These regression cases explicitly exercise retained C++ draft behavior.
+  useProblemStore().currentLanguage = 'cpp'
 })
 afterEach(() => vi.useRealTimers())
 

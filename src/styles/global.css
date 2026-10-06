@@ -1,6 +1,16 @@
 /* ===== ACM Helper — semantic theme tokens (dark defaults) ===== */
 
+/* Use the editor's Latin font for research reading, while keeping CJK sans-serif. */
+@font-face {
+  font-family: 'Research Code Latin';
+  src: local('Cascadia Code'), local('Fira Code'), local('Consolas'), local('Courier New');
+  unicode-range: U+0000-024F, U+0370-03FF, U+2000-206F, U+2190-22FF;
+  font-display: swap;
+}
+
 :root {
+  --font-code: 'Cascadia Code', 'Fira Code', 'Consolas', 'Courier New', monospace;
+  --font-research: 'Research Code Latin', 'Segoe UI', 'Microsoft YaHei UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
   color-scheme: dark;
 
   /* Typography — match the native Windows / VS Code visual rhythm. */

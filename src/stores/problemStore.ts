@@ -47,7 +47,7 @@ export const useProblemStore = defineStore('problem', () => {
   const currentPlatform = ref<Platform>('codeforces')
   const currentProblem = ref<Problem | null>(null)
   const currentCode = ref<string>('')
-  const currentLanguage = ref<Language>('cpp')
+  const currentLanguage = ref<Language>('python')
   const submissions = ref<Submission[]>([])
   const isSubmitting = ref(false)
   // Statement requests may overlap when the user switches tabs quickly. Keep
@@ -796,8 +796,15 @@ export const useProblemStore = defineStore('problem', () => {
   }
 
   /** 应用初始化：恢复会话 + 拉取题目列表（题目 API 公开，无需登录） */
-  async function initApp() {
+  async function initApp(researchMode = false) {
     setupEventListener()
+    if (researchMode) {
+      isLoading.value = true
+      try {
+        ;[toolchains.value] = await Promise.all([invoke<ToolchainInfo[]>('detect_toolchains').catch(() => []), loadDraftFiles()])
+      } finally { isLoading.value = false }
+      return
+    }
     isLoading.value = true
     error.value = null
     try {
@@ -1056,7 +1063,7 @@ export const useProblemStore = defineStore('problem', () => {
         tags: [],
         contentFormat: 'markdown',
         description: file.unbound
-          ? localStatement.value.trim() || '这是一个未绑定题目的本地代码文件。可以正常运行和调试，但不会提交到 OJ。'
+          ? localStatement.value.trim() || '这是一个本地代码文件，可以编辑和保存；Python 文件还可以在终端运行。'
           : '正在根据本地记录恢复原题信息。',
         url: fallbackUrl,
       }
@@ -1094,7 +1101,7 @@ export const useProblemStore = defineStore('problem', () => {
     if (nextTitle) currentProblem.value.title = nextTitle
     currentProblem.value.description = markdown.trim()
       ? markdown
-      : '这是一个未绑定题目的本地代码文件。可以正常运行和调试，但不会提交到 OJ。'
+      : '这是一个本地代码文件，可以编辑和保存；Python 文件还可以在终端运行。'
     currentProblem.value.contentFormat = 'markdown'
     const draft = draftFiles.value.find((item) => item.path === draftPath.value)
     if (draft) {

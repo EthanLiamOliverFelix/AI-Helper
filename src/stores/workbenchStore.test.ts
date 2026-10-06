@@ -7,7 +7,7 @@ describe('workbench persisted state', () => {
     const state = normalizeWorkbenchState({ version: 9, groups: 'broken' })
     expect(state.groups).toHaveLength(1)
     expect(state.groups[0].id).toBe('group-1')
-    expect(state.activity).toBe('problems')
+    expect(state.activity).toBe('files')
   })
 
   it('restores multiple non-empty groups and repairs bounds, layout, and active tabs', () => {
@@ -31,13 +31,12 @@ describe('workbench persisted state', () => {
     expect(state.activeGroupId).toBe('left')
     expect(state.sidebarWidth).toBe(520)
     expect(state.splitRatio).toBe(25)
-    expect(state.activity).toBe('runner')
-    expect(state.runnerTool).toBe('tests')
+    expect(state.activity).toBe('files')
     expect(state.sidebarVisible).toBe(false)
     expect(state.layoutTree.type).toBe('split')
   })
 
-  it('migrates the retired submission editor tab to the left-side tool layout', () => {
+  it('drops the retired submission editor tab and activity', () => {
     const state = normalizeWorkbenchState({
       version: 1,
       activity: 'submission',
@@ -46,16 +45,27 @@ describe('workbench persisted state', () => {
         { id: 'code:problem:codeforces:1A:cpp', kind: 'code', title: '1A.cpp' },
       ], activeTabId: 'following:submission' }],
     })
-    expect(state.activity).toBe('runner')
-    expect(state.runnerTool).toBe('submission')
+    expect(state.activity).toBe('files')
     expect(state.groups[0].tabs.map(tab => tab.kind)).toEqual(['code'])
     expect(state.groups[0].activeTabId).toBe('code:problem:codeforces:1A:cpp')
   })
 
-  it('does not restore retired placeholder sidebars for editor actions', () => {
-    for (const activity of ['learning', 'ai', 'notes']) {
-      expect(normalizeWorkbenchState({ version: 1, activity, groups: [{ id: 'group-1', tabs: [], activeTabId: null }] }).activity).toBe('problems')
+  it('restores current sidebar activities', () => {
+    for (const activity of ['practice', 'ai', 'notes']) {
+      expect(normalizeWorkbenchState({ version: 1, activity, groups: [{ id: 'group-1', tabs: [], activeTabId: null }] }).activity).toBe(activity)
     }
+  })
+
+  it('redirects saved tutorial tabs and activity to exercises while retaining code',()=>{
+    const state=normalizeWorkbenchState({version:1,activity:'learning',groups:[{id:'group-1',activeTabId:'global:learning',tabs:[
+      {id:'code:file:answer.py',kind:'code',title:'answer.py',path:'F:/study/answer.py'},
+      {id:'global:learning',kind:'learning',title:'教程'},
+      {id:'global:practice',kind:'practice',title:'练习'},
+    ]}]})
+    expect(state.activity).toBe('practice')
+    expect(state.groups[0].tabs.map(tab=>tab.kind)).toEqual(['code','practice'])
+    expect(state.groups[0].activeTabId).toBe('global:practice')
+    expect(state.groups[0].tabs[0].path).toBe('F:/study/answer.py')
   })
 
   it('drops the retired Luogu solution reader tab', () => {

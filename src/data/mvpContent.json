@@ -1,0 +1,2263 @@
+{
+  "chapters": {
+    "C00-chapter-01": {
+      "id": "C00-chapter-01",
+      "title": "文件与路径",
+      "text": "# 第一章：文件与路径\n\n章节 ID：`C00-chapter-01`。适用对象：第一次管理学习文件的 Windows 使用者。不需要 Python，也不需要先懂终端。\n\n学完后，你应能保存并重新读取一个文件，按文件夹组织资料，判断扩展名与内容的区别，并从明确的起点找到同一个文件。科研中的代码、数据、图片和论文都要依靠这些能力管理。\n\n先读正文、跟做，再完成[本章固定题单](#practice:C00-g01-01)。\n\n## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n## 1. 文件：名称与内容是两件事\n\n原子点：`C00-g01-01` · 【工具】\n\n文件是一份可以保存、读取的数据。例如 `记录.txt` 保存文字，`实验图.bmp` 保存图像，`solution.py` 保存程序文字。文件通常有名字，也可能没有扩展名；空文件仍然是文件。文件大小的“字节”是衡量数据量的单位，此时不必背单位换算。\n\n名字用于辨认，内容才是实际数据。两个文件都叫 `记录.txt`，如果分别位于不同文件夹中，就可以是两份不同的记录。\n\n**编辑、保存、重新打开**是三个不同动作。编辑器中看见新文字，不一定说明磁盘上的文件已经更新。自动保存的行为由具体软件决定；本章用“保存并重新打开”检查实际结果。\n\n跟做：\n\n1. 打开 Windows“记事本”，输入 `今天认识了文件。`。\n2. 使用“另存为”，保存到 `AI入门练习`，名字为 `记录.txt`，编码选择 UTF-8（它是把文字存成数据的一种常用规则）。\n3. 关闭这个文件，再从文件夹中打开它，确认文字仍在。\n4. 追加第二行 `保存后重新打开，核对内容。`，保存，再重新打开检查。\n\n如果编辑器恢复了上次打开的页面，不要只凭恢复页面判断磁盘内容已保存；后文会用 `Get-Content` 从实际路径读取文件核对。操作时确认当前打开的是你新建练习目录中的文件。\n\n“保存”通常更新当前文件；“另存为”通常让你选择另一个名称或位置。后者也可能在目标已存在时覆盖它，因此碰到覆盖提示先核对目标。本章创建的名称若已存在，改用新的练习目录。\n\n科研联系：运行程序读取的是保存后的文件。编辑器里的未保存改动，不能当作已经记录的实验版本。\n\n## 2. 文件夹：用层级组织文件\n\n原子点：`C00-g01-02` · 【工具】\n\n文件夹，也叫目录，用来容纳文件和其他文件夹。下面每向右缩进一层，表示“放在上一层里面”：\n\n```text\nAI入门练习/\n├─ 记录.txt\n├─ notes/\n│  └─ 记录.txt\n└─ samples/\n   ├─ 文字样例.txt\n   └─ 图片样例.bmp\n```\n\n最外面的 `AI入门练习` 是本次练习的根目录。`notes` 是它的子目录；相对于 `notes`，`AI入门练习` 是父目录。两个 `记录.txt` 名字相同，但位置不同。\n\n跟做：在 `AI入门练习` 内创建 `notes` 和 `samples`。**复制**刚才的 `记录.txt` 到 `notes`，并把副本的内容改为 `这是 notes 中的副本。`。根目录原件应仍保留刚才的两行。\n\n复制产生另一份文件；移动改变文件所在位置。学习时先用复制保留原件，检查副本放到了哪里。后续目录中的“数据”“结果”等名字是组织习惯，名字本身不会改变文件功能。\n\n## 3. 文件扩展名：提示格式，不转换内容\n\n原子点：`C00-g01-03` · 【工具】\n\n`记录.txt` 的 `.txt` 是扩展名；它是文件名的一部分，提示可能的格式。扩展名不一定恰好三个字符，有的文件也没有它。Windows 可能隐藏扩展名，所以先确认完整名字。\n\n在 Windows 11 文件资源管理器中选择“查看 → 显示 → 文件扩展名”。这样能分清 `记录.txt` 和误存出来的 `记录.txt.txt`。不同 Windows 版本的菜单位置可能有差异。[Microsoft：Windows 常见文件扩展名](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows)\n\n| 扩展名 | 本课程中的例子 |\n| --- | --- |\n| `.txt` | 普通文字记录 |\n| `.md` | 用 Markdown 规则书写的文本 |\n| `.py` | Python 源代码文本，后面学习如何运行 |\n| `.bmp` | 位图图像 |\n| `.pdf` | 论文或导出的文档 |\n\n给 `notes` 中的副本再复制一份，命名为 `改名实验.pdf`。若 Windows 提示更改扩展名可能使文件无法使用，先确认目标确实是这份新复制的练习文件，再继续；不要对唯一原件做此实验。它仍然保存原来的文字数据，**没有因改名变成有效 PDF**。可用记事本的“文件 → 打开”选择“所有文件”读取这个练习副本。真正转换格式需要合适软件按目标格式导出或重新生成内容，例如文档软件导出 PDF。[Microsoft：扩展名与格式转换](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows)\n\n文件图标或默认打开软件也不能证明内部格式一定正确。不要用“打不开，所以坏了”代替检查格式和应用是否匹配。\n\n## 4. 文本文件与二进制文件：读取方式不同\n\n原子点：`C00-g01-04` · 【工具】\n\n所有文件最终都以字节存储。“文本文件”是其中按字符编码规则表示文字的文件；“二进制文件”在日常教学中指主要应按专门格式解释、不能当作普通文字直接阅读的文件。不是“文本不由二进制存储”。\n\n普通文本编辑器适合读取 `.txt`、`.md` 和 `.py` 的源文字。图像数据需要图像软件解释；含文字的 PDF、Word 文档也不等同于纯文本文件。把图片用记事本打开，可能看到杂乱字符或无法显示内容；这不代表图片坏了，也不要用记事本保存它。\n\n本章 `examples` 提供 `文字样例.txt` 和 `图片样例.bmp`，复制到练习目录的 `samples` 中。前者用记事本打开，应读到“样例文字”；后者用 Windows 图像查看器或画图打开，应看到绿色小图块。它们是演示文件，不是需要执行的程序。\n\n如果文字显示异常，也可能是读取编码不匹配，不应仅凭“乱码”判定它是图片或其他二进制格式。当前先保存为 UTF-8；详细编码知识在 Python 文件读取章节学习。\n\n## 5. 绝对路径：从明确的根位置定位\n\n原子点：`C00-g01-05` · 【工具】\n\n路径描述文件或目录的位置。这里用普通本地磁盘路径，不讨论网络共享。\n\n假设练习目录实际位于 `D:\\AI入门练习`，根目录文件的绝对路径就是：\n\n```text\nD:\\AI入门练习\\记录.txt\n```\n\n`D:` 是盘符，`\\` 分隔目录层级，最后的 `记录.txt` 是文件名。这是一个完整起点明确的路径；同一台电脑上改变浏览位置不会改变它指向的文件。你的电脑可能没有 D 盘，**例子不是让你创建 D 盘，也不是要原样照抄**。\n\n跟做：打开你自己的练习根目录，点击地址栏查看真实目录路径，复制并记录。文件的完整路径由这个目录路径和 `\\记录.txt` 组成。换到另一个文件夹后，把刚才的目录路径贴入资源管理器地址栏，应能回到练习目录，再找到文件。文件移动或盘符变化后，旧路径可能失效；绝对路径也不是永久标识。\n\n## 6. 相对路径：必须说明起点\n\n原子点：`C00-g01-06` · 【工具】\n\n相对路径不写完整盘符和所有上层目录，而是从一个指定的起点出发。例如从 `AI入门练习` 出发，`notes\\记录.txt` 指向 notes 内的副本。\n\n`.` 表示起点目录本身，`..` 表示它的父目录。对上面的结构：\n\n| 明确的起点 | 相对路径 | 实际指向 |\n| --- | --- | --- |\n| `AI入门练习` | `.\\记录.txt` | 根目录原件 |\n| `AI入门练习` | `.\\notes\\记录.txt` | notes 中的副本 |\n| `AI入门练习\\notes` | `.\\记录.txt` | notes 中的副本 |\n| `AI入门练习\\notes` | `..\\记录.txt` | 根目录原件 |\n\n这里的 `..` 是路径中的特殊一段；不要把它理解成文件名的扩展名。相对路径通常方便整体移动一个项目，但目录结构及起点仍要匹配。\n\n一个常见误解是“相对路径一定从程序文件所在位置开始”。实际上，解析规则由使用它的程序或接口决定。下面的 PowerShell 示例以它的当前文件系统位置作为起点；以后写 Python 时还要检查程序的工作目录，不要由脚本位置猜测。\n\n## 7. 当前工作目录：操作时采用的起点\n\n原子点：`C00-g01-07` · 【工具】\n\n终端是输入命令、查看文字结果的窗口。本节只借助 Windows PowerShell 查看路径，不要求你已经会写程序。可在开始菜单搜索“Windows PowerShell”打开它；Windows Terminal 可能容纳不同类型的终端页，执行本例前确认当前页是 PowerShell，而不是命令提示符或其他 shell。\n\n当前工作目录是当前工具处理相对路径时采用的起点。在本节中，先把 PowerShell 的位置切到你的练习根目录。把下面第一行的路径替换为你自己复制的真实目录；引号是命令的一部分，可以保护含空格的路径。每输入一行，按回车：\n\n```powershell\nSet-Location -LiteralPath 'D:\\AI入门练习'\nGet-Location\nGet-Content -LiteralPath '.\\记录.txt' -Encoding UTF8\nSet-Location -LiteralPath '.\\notes'\nGet-Location\nGet-Content -LiteralPath '.\\记录.txt' -Encoding UTF8\nGet-Content -LiteralPath '..\\记录.txt' -Encoding UTF8\n```\n\n`Set-Location` 改变 PowerShell 的当前位置，`Get-Location` 显示它。第一、第二次 `.\\记录.txt` 使用不同起点，读到原件和副本；最后 `..\\记录.txt` 回到父目录寻找原件。输出位置应是你的真实路径，而不是统一的 D 盘。[Microsoft：管理当前位置](https://learn.microsoft.com/en-us/powershell/scripting/samples/managing-current-location?view=powershell-7.5)\n\n`Get-Content` 读取文件内容，`-LiteralPath` 按实际路径名定位，`-Encoding UTF8` 说明读取文字的编码。本例只读取文件，不写入或删除。[Microsoft：Get-Content](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-content)\n\n若提示找不到路径，先用 `Get-Location` 检查起点，再核对拼写和完整扩展名。资源管理器正在浏览的文件夹与已经打开的终端工作目录不一定相同。AI Helper 的“工作区”用于组织项目，也不应未经检查就当作每个终端的实际工作目录。\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。",
+      "assets": [
+        {
+          "name": "图片样例.bmp",
+          "url": "/tutorial-assets/01-文件与路径/examples/图片样例.bmp"
+        },
+        {
+          "name": "文字样例.txt",
+          "url": "/tutorial-assets/01-文件与路径/examples/文字样例.txt"
+        },
+        {
+          "name": "说明.md",
+          "url": "/tutorial-assets/01-文件与路径/examples/说明.md"
+        }
+      ]
+    },
+    "C01-chapter-01": {
+      "id": "C01-chapter-01",
+      "title": "变量、类型与表达式",
+      "text": "# Python 基础：从保存一个值到整理实验记录\n\n\n学习目标：能读懂简单脚本，按接口补全函数，处理列表和字典，将实验记录保存为文本、CSV 或 JSON，并定位常见错误。类、继承和深复制先建立正确的读代码能力，模型类设计留待后续章节深入。\n\n前置：完成“文件与路径”，知道文件、当前工作目录与保存。运行 Python 脚本在下面首次介绍，不假定文件章已经教过。无需已有编程经验。数学只使用加减乘除。\n\n\n## 怎样运行\n\n\n先使用本机已经安装并确认的 Python 3 解释器；本章不是安装教程。如果终端找不到 `python`，按 MVP 汇总 的启动准备先确认解释器，不应反复改代码来解决命令不存在。类型标注示例需要 Python 3.10 或以上。\n\n首次运行只做下面这个小程序：\n\n1. 在第一章的专用练习目录中新建 `python-start` 文件夹，用文本编辑器建立 `hello.py`；确认完整名称不是 `hello.py.txt`。\n2. 输入下面一行并保存。括号、双引号都用英文半角字符，`“`、`”` 这样的排版引号不能替代代码引号。\n\n   ```python\n   print(\"你好，Python\")\n   ```\n\n3. 打开 PowerShell，用 `Set-Location -LiteralPath '你自己复制的完整 python-start 路径'` 进入目录，再用 `Get-Location` 核对位置；引号保留，里面的文字必须替换成真实路径。\n4. 执行 `python hello.py`。如果之前确认的解释器命令是 `py`，这里改用 `py hello.py`。预期输出“你好，Python”，然后终端返回可继续输入命令的状态。\n5. 把正文改为 `print(\"这是保存后的第二版\")`，保存，再运行同一命令，确认输出改变。文件不存在时核对当前目录与扩展名；命令找不到时核对解释器；语法报错时核对引号、括号和错误行。\n\n`print` 是 Python 自带的显示工具：双引号内是要显示的文字，后面的小章会解释字符串和函数调用。不必先理解整套语法才能验证第一行。这里的 PowerShell 命令不是 Python 代码，不要写进 hello.py。\n\n代码框中的内容保存到 `.py` 文件；终端进入该文件目录后运行 `python 文件名.py`。这里的 `python` 指你的 Python 3 解释器，若本机命令不同，使用已确认的解释器命令。不要把 Markdown 的反引号复制到代码中。\n\n`examples/` 是完整演示，可直接运行；`exercises/` 是 TODO 学生模板，尚未补全时失败是正常现象。`reference/` 保存验收用参考实现，不应复制给学生作为起始文件。全部示例只依赖 Python 标准库；不需要安装包。\n\n# 1 变量、类型与表达式\n\n## 给数据命名：变量与赋值\n\n**C01-g01-01 变量；C01-g01-02 赋值。** 程序会反复使用数据，名字让代码表达数据用途。`price = 20` 将名字 `price` 绑定到整数对象 20。读取 `price` 就能取得当前值。每行代码按顺序执行；赋值右侧先算，再绑定左侧名字。\n\n```python\nprice = 20\ncount = 3\ntotal = price * count\nprint(total)  # 60\ncount = count + 1\nprint(count)  # 4\n```\n\n`print(...)` 把括号中的值显示到终端；`#` 后是给人看的注释。`count = count + 1` 并不是数学等式，而是取出旧值、加 1、重新赋值。名字必须先赋值后使用。建议用 `sample_count` 这样有含义的名字；不要命名为 `print`、`list`，否则会遮住原有工具。变量名不能以数字开头，大小写不同就是不同名字。\n\n## 单个值的四种常见类型\n\n**C01-g01-03 整数；C01-g01-04 浮点数；C01-g01-05 布尔值；C01-g01-06 字符串。** 类型说明值支持哪些操作。\n\n| 类型 | 示例 | 适合表示 | 易错点 |\n| --- | --- | --- | --- |\n| `int` 整数 | `3`, `-2` | 样本个数、编号 | 个数通常不能是小数 |\n| `float` 浮点数 | `0.5`, `1.0` | 近似测量、损失 | 小数计算可能有微小误差 |\n| `bool` 布尔值 | `True`, `False` | 条件是否成立 | 首字母大写；不要写成带引号的文本 |\n| `str` 字符串 | `\"实验 A\"`, `\"3\"` | 名称、路径、文本 | `\"3\"` 不等于整数 `3` |\n\n`type(value)` 查看值的类型。类型转换如 `int(\"3\")`、`float(\"0.5\")`、`str(3)` 返回转换结果；`int(\"三\")` 不能自动理解中文数词。`int(3.9)` 截去小数部分，不能当作四舍五入。字符串的单双引号都可以，必须成对；`\"第一行\\n第二行\"` 中 `\\n` 表示换行。`\"实验\" + \"记录\"` 拼接文本，`3 + 4` 做数值加法。\n\n```python\nprint(type(3).__name__)  # int；.__name__ 取类型的名称，后续解释属性\nprint(0.1 + 0.2)        # 通常显示 0.30000000000000004\nprint(\"3\" + \"4\")       # 34\nprint(int(\"3\") + 4)    # 7\n```\n\n浮点数采用有限表示，不能保证每个十进制小数都精确。比较计算结果时，通常看误差是否小于允许值，而不是盲目要求完全相等。允许误差需由任务定义，不是一律放宽。\n\n## 表达式：计算、比较和组合条件\n\n**C01-g01-07 算术运算符。** 运算符连接值，形成能求出结果的表达式。`+ - * /` 分别加、减、乘、除；`**` 是乘方，`//` 向下取整除法，`%` 是余数。对这里的整数、浮点数运算，`/` 返回浮点数，例如 `6 / 3` 是 `2.0`。`-7 // 3` 是 `-3`，不是朝 0 截断的 `-2`。除数不能是 0。\n\n**C01-g01-08 比较运算符。** `== != < <= > >=` 的结果是布尔值。`score >= 60` 问“分数是否至少 60”；`=` 则是赋值。`a < b < c` 可表示 b 在 a 和 c 之间。\n\n**C01-g01-09 逻辑运算。** 对布尔条件使用 `and`（都满足）、`or`（至少一个满足）、`not`（取反）。例如 `(score >= 60) and (attended == True)` 表示分数及到场两个条件都满足。布尔变量可直接写 `and attended`。`and`、`or` 会短路：已有结果时不计算后面的条件；在一般对象上它们也可能返回操作数，本章练习限于布尔条件。\n\n**C01-g01-10 运算顺序。** 先括号、乘方、乘除及整除余数、加减，再比较，之后 `not`、`and`、`or`。不确定就加括号，避免靠记忆读复杂表达式。`-2 ** 2` 是 `-(2 ** 2)` 即 -4，`(-2) ** 2` 才是 4。\n\n```python\nprice = 80\ndiscount = 0.75\nprint(price * discount)             # 60.0\nprint((price > 0) and (discount <= 1))  # True\nprint(2 + 3 * 4, (2 + 3) * 4)       # 14 20\n```\n\n练习：先在纸上推算再运行 `8 // 3`、`8 % 3`、`2 + 4 * 3`，用一个布尔条件表示“数量大于 0 并且单价不小于 0”。\n\n复习：类型改变操作含义；赋值改变名字当前指向的值；括号明确计算意图。浮点误差、负数整除和数字字符串是三处常见陷阱。\n\nAPI 核对：[Python 数字和字符串入门](https://docs.python.org/3/tutorial/introduction.html)。本章计算为独立编写示例，不逐字复制文档。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-02": {
+      "id": "C01-chapter-02",
+      "title": "容器与索引",
+      "text": "# 2 容器与索引\n\n## 用容器组织多个值\n\n**C01-g01-11 列表。** `losses = [0.9, 0.6, 0.4]` 保存有顺序的一组值，可以重复，也能改变。`len(losses)` 返回元素数，`losses.append(0.3)` 在末尾增加一个元素。点号连接对象和它提供的操作；括号表示调用这个操作。`append` 改变原列表，返回 `None`（没有具体返回结果），不能写 `losses = losses.append(0.3)`，否则名字会指向 `None`。\n\n**C01-g01-12 元组。** `shape = (2, 3)` 表示不可修改的有序组合，常用于固定配置。单元素元组要写 `(2,)`；`(2)` 只是整数 2。元组不能替换元素，但内部若含列表，那个列表仍能变化。\n\n**C01-g01-13 字典。** `record = {\"name\": \"trial-a\", \"score\": 0.8}` 用键找到对应值。`record[\"score\"]` 返回 0.8；`record[\"score\"] = 0.9` 更新值。缺失键用方括号读取会报 `KeyError`；`record.get(\"note\", \"无备注\")` 提供缺省值。键需要满足 Python 的“可哈希”要求，即能提供稳定的查找标识并遵守相等比较规则。此时不需要实现哈希算法；本章用字符串作键，列表不能作为键。\n\n**C01-g01-14 集合。** `labels = {\"cat\", \"dog\", \"cat\"}` 只保留不重复元素。`\"cat\" in labels` 检查成员。集合不是位置序列，不按索引取第几个；不要依赖打印顺序。空集合是 `set()`，空花括号 `{}` 是字典。\n\n**C01-g01-15 可变对象。** 可变指对象自身状态能改变；列表、字典、集合可变，整数、字符串、元组不可变。`text = \"abc\"; text = \"xyz\"` 是重新绑定名字，不是修改旧字符串。可变性与“变量能不能重新赋值”是不同问题，后续引用小节继续解释共享修改。\n\n## 找到元素：索引、负索引、切片\n\n**C01-g01-16 索引。** `losses[0]` 取第一个元素，索引从 0 开始。长度 n 的列表，非负索引有效范围是 0 到 n-1。空列表没有第一个元素。字符串也能按索引取出长度为 1 的字符串。\n\n**C01-g01-17 负索引。** `losses[-1]` 是最后一个，`[-2]` 是倒数第二个。长度为 n 时，最小有效负索引是 -n；`-0` 还是 0，不是最后一个。\n\n**C01-g01-18 切片。** `items[start:stop:step]` 取一段，包含起点、不含终点。省略步长默认 1；`[:2]` 取前两个，`[2:]` 从第三个到末尾，`[::2]` 隔一个取一个，`[::-1]` 反向。步长不可为 0。超界单个索引报错，但切片按实际范围截取，可以得到空容器。\n\n```python\nvalues = [10, 20, 30, 40]\nprint(values[0], values[-1])  # 10 40\nprint(values[1:3])           # [20, 30]\nprint(values[4:10])          # []\nprint(values[::-1])          # [40, 30, 20, 10]\n```\n\n列表切片创建一个新的外层列表，内部可变对象可能仍共享，不能把它当成深复制。\n\n## 逐项读取：遍历\n\n**C01-g01-19 遍历。** 遍历是按容器提供的规则依次处理元素。`for value in values:` 每次把当前元素绑定给 `value`，下面缩进的行重复执行。冒号开始代码块；用四个空格缩进，不混用 Tab。本章只先看最简单遍历，循环控制在下一章展开。\n\n```python\nfor value in [10, 20, 30]:\n    print(value)\n```\n\n输出三行 10、20、30。遍历字典默认得到键；`for key, value in record.items():` 得到每个键和值。逗号将一对结果拆到两个名字，这称为解包。需要位置和内容时，`for index, value in enumerate(values):` 同时得到索引和元素，索引默认从 0 开始。\n\n不要边遍历同一列表边删元素，容易跳过项；后面学习“把需要保留的元素放进新列表”的方式。\n\n复习：列表按位置、字典按键、集合按成员；切片终点不包含；空输入必须单独考虑。\n\n核对来源：[数据结构](https://docs.python.org/3/tutorial/datastructures.html)、[索引与切片](https://docs.python.org/3/tutorial/introduction.html#text)。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-03": {
+      "id": "C01-chapter-03",
+      "title": "条件与循环",
+      "text": "# 3 条件与循环\n\n## 条件判断（C01-g01-20）\n\n`if` 表示“如果条件成立就执行”。`elif` 表示前面的条件不成立时，再检查一个条件；`else` 表示以上都不成立时的处理。一次判断链只进入第一个满足的分支。代码块按四个空格缩进，冒号不能漏。\n\n```python\nscore = 75\nif score >= 90:\n    print(\"优秀\")\nelif score >= 60:\n    print(\"通过\")\nelse:\n    print(\"需要复习\")\n```\n\n输出“通过”。分支顺序重要：若先判断 `score >= 60`，95 也会先进入“通过”，后面的优秀分支不会再检查。独立写两个 `if` 则可能执行两个分支。\n\n空列表、空字符串、0、`None` 等在条件中视作假。可以写 `if values:` 判断非空；但“非空”不是“包含有效数据”，仍要按任务检查内容。\n\n## 循环（C01-g01-21）\n\n`for` 常用于已有数据或已知次数。`range(3)` 提供 0、1、2；`range(1, 4)` 提供 1、2、3，终点 4 不包含。`range(start, stop, step)` 也能设置步长，0 步长不合法。\n\n```python\ntotal = 0\nfor value in [2, 4, 6]:\n    total = total + value\nprint(total)  # 12\n```\n\n`total` 在循环前设为 0，这是“累计器”的初始值。若每次在循环内重设 0，就只留下最后一次计算。空列表一次也不进入循环，所以这里自然得到 0。\n\n`while` 在每次执行前检查条件；适合次数由状态决定的任务。\n\n```python\nremaining = 3\nwhile remaining > 0:\n    print(remaining)\n    remaining = remaining - 1\n```\n\n输出 3、2、1。更新状态使条件最终变假；漏掉更新可能形成无限循环。若程序持续运行且无法结束，可在终端中停止后检查循环条件。\n\n## 终止与跳过（C01-g01-22）\n\n`break` 立即退出最近一层循环；`continue` 跳过本次剩下的代码，进入下一次迭代。二者只在循环中使用，不是函数返回。\n\n```python\nfor value in [3, -1, 8, 99, 2]:\n    if value == 99:\n        break\n    if value < 0:\n        continue\n    print(value)\n```\n\n输出 3、8。99 表示本例停止标记，后面的 2 不处理；-1 被跳过。嵌套循环中，内层的 `break` 不会自动退出外层。本阶段不需要背复杂嵌套模式，先能清楚解释每次迭代处理什么。\n\n练习：用循环把非负数放到新列表中，原列表保持原样；试验空列表、全部负数、含 0 三种情况。这是 PY-C01 的一部分。\n\n复习：条件链顺序决定结果；循环前初始化、循环中更新；`break` 结束循环，`continue` 只结束一次迭代。\n\n核对来源：[Python 控制流程](https://docs.python.org/3/tutorial/controlflow.html)。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-04": {
+      "id": "C01-chapter-04",
+      "title": "函数与作用域",
+      "text": "# 4 函数与作用域\n\n## 函数与参数（C01-g01-23、C01-g01-24）\n\n函数是一段有名字、可重复调用的处理过程。`def` 定义函数，括号内声明它需要的输入，冒号后的缩进内容是函数体。定义时不会执行函数体，调用才会执行。\n\n```python\ndef discounted_price(price, rate):\n    result = price * rate\n    return result\n\nprint(discounted_price(80, 0.75))  # 60.0\nprint(discounted_price(price=20, rate=0.5))  # 10.0\n```\n\n定义里的 `price`、`rate` 是参数名；调用的 80、0.75 是实际传入的值。按位置传入时顺序必须对应；按名字传入叫关键字参数，更清楚。缺少必要参数、重复传同一个参数会报错。对函数而言，输入来自参数，而非题面里某一组固定值。\n\n## 默认参数（C01-g01-25）\n\n`def scale(value, factor=1):` 允许调用时省略 factor，使用 1。必填参数放在带默认值参数之前。本例 `scale(3)` 是 3，`scale(3, 2)` 是 6。\n\n默认值在函数定义时计算一次；不要用 `[]` 或 `{}` 当作每次都应独立的新容器默认值。需要可选列表时用 `None`，在函数内部创建列表。`None` 表示这里没有提供值，`is None` 检查它。\n\n```python\ndef add_note(note, notes=None):\n    if notes is None:\n        notes = []\n    notes.append(note)\n    return notes\n```\n\n若调用者显式传入列表，这个函数会修改该列表；这种行为必须在接口里讲清。PY-C01 要求不修改输入，不能直接照抄这个示例。\n\n## 返回值与局部变量（C01-g01-26、C01-g01-27）\n\n`return` 将结果交给调用者，并结束当前函数。没有执行 `return` 或写 `return` 不带值，结果是 `None`。`print` 在终端显示，不负责把结果作为函数输出交付。\n\n```python\ndef total_and_count(values):\n    total = 0\n    for value in values:\n        total = total + value\n    return total, len(values)\n\ntotal, count = total_and_count([2, 4])\nprint(total, count)  # 6 2\n```\n\n逗号把两个结果组成元组，调用处再解包。函数内创建的 `total` 是局部变量，通常只能在函数本次调用中按这个名字使用。外面的同名变量并不自动被改写。函数可以读取外层名字，但入门阶段优先用参数与返回值，避免依赖不明显的全局状态。\n\n局部名字与外部名字分开，并不表示可变输入会被复制：参数仍引用调用者传入的对象。修改列表内容可能影响调用者，这在引用章节解释。\n\n## 模块（C01-g01-28）\n\n模块是组织可复用代码的单位，常见形式是一份 `.py` 文件。例如把函数放在 `metrics.py`，另一文件通过 `import metrics` 再调用 `metrics.total_and_count(...)`。两个文件在同一目录时，普通脚本运行通常能够找到它；环境和导入路径更复杂的情况留到工程章节。\n\n模块与函数不是一回事：一个模块可包含多个函数、常量和类。下一章解释 `import` 和脚本入口，避免“只是导入却运行了一大堆演示”。\n\n复习：明确输入和输出；显示不等于返回；默认可变值与可变参数共享都可能产生意外影响。\n\n核对来源：[函数定义与默认参数](https://docs.python.org/3/tutorial/controlflow.html#defining-functions)、[模块](https://docs.python.org/3/tutorial/modules.html)。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-05": {
+      "id": "C01-chapter-05",
+      "title": "模块与文件操作",
+      "text": "# 5 模块与文件操作\n\n## 导入与脚本入口（C01-g01-29、C01-g01-30）\n\nPython 自带的标准库提供许多工具，不需要重新编写。`import math` 引入模块名，`math.sqrt(9)` 调用其中的平方根函数。`from math import sqrt` 直接引入函数名，之后写 `sqrt(9)`。只引入需要的名字，不建议用 `import *`。`import csv`、`import json` 是后面的标准库模块。不要把练习文件命名为 `csv.py`、`json.py`，以免遮住标准库。\n\n`__name__` 是 Python 给模块的名字。文件作为入口运行时，它的值是 `\"__main__\"`；被普通导入时通常是模块名。下面约定让演示只在直接运行时发生：\n\n```python\ndef greet(name):\n    return \"你好，\" + name\n\nif __name__ == \"__main__\":\n    print(greet(\"学习者\"))\n```\n\n保存为 `greeting.py` 后，`python greeting.py` 显示问候；其他脚本 `import greeting` 不会执行这个受保护的打印。导入仍会执行模块顶层未受保护代码，所以文件读写等副作用应放进函数或入口中。[模块官方说明](https://docs.python.org/3/tutorial/modules.html#executing-modules-as-scripts)。\n\n## 读写文本与编码（C01-g01-31、C01-g01-32、C01-g01-33）\n\n路径是文件位置；相对路径从当前工作目录出发，不一定从脚本目录出发。`open(path, mode, encoding=...)` 打开文件，`with` 在结束这段代码块后自动关闭文件，即使中途发生异常也会关闭。\n\n```python\nwith open(\"note.txt\", \"w\", encoding=\"utf-8\") as file:\n    file.write(\"实验 A\\n分数：0.8\\n\")\n\nwith open(\"note.txt\", \"r\", encoding=\"utf-8\") as file:\n    text = file.read()\nprint(text)\n```\n\n`as file` 给打开后的文件对象起名。`write` 把字符串写入文件，不自动补换行。`read` 读取文本；大文件可以 `for line in file:` 逐行处理。`r` 是读取，文件不存在会报错；`w` 创建或覆盖文件；`a` 在末尾追加。只在专用练习目录运行上例，避免覆盖已有笔记。\n\n编码是字符与字节之间的转换规则。读取与写入必须使用匹配的编码；这里统一 UTF-8 支持中文。乱码不等于原文件损坏，先检查读取方式；不要随意用忽略错误来丢掉数据。文本模式和二进制模式不同，本章记录使用文本模式。[输入输出说明](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files)。\n\n## CSV 表格记录（C01-g01-34）\n\nCSV 是按行保存表格的文本格式。可以有一行表头；每行含多个字段。字段里也可能含逗号、引号和换行，因此不能简单用 `split(\",\")` 或手动拼逗号代替解析。\n\n```python\nimport csv\n\nwith open(\"scores.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as file:\n    writer = csv.writer(file)\n    writer.writerow([\"name\", \"score\"])\n    writer.writerow([\"实验,A\", 0.8])\n\nwith open(\"scores.csv\", \"r\", encoding=\"utf-8\", newline=\"\") as file:\n    reader = csv.DictReader(file)\n    for row in reader:\n        print(row[\"name\"], float(row[\"score\"]))\n```\n\n`writerow` 写一行；`DictReader` 使用表头，将每行变成字典。读回字段通常是字符串，需要按字段含义转换，缺失、非法数值也要处理。`newline=\"\"` 将换行处理交给 CSV 模块，按官方约定使用。[csv 文档](https://docs.python.org/3/library/csv.html)。\n\n## JSON 配置与结构化记录（C01-g01-35）\n\nJSON 能保存列表、字典和基本值，适合配置与结构化结果；不是所有 Python 对象都能直接保存。JSON 对象的键是字符串；标准 JSON 也不表示集合、自定义类或任意函数。\n\n```python\nimport json\n\nrecord = {\"name\": \"实验 A\", \"scores\": [0.8, 0.9], \"done\": True}\nwith open(\"record.json\", \"w\", encoding=\"utf-8\") as file:\n    json.dump(record, file, ensure_ascii=False, indent=2)\nwith open(\"record.json\", \"r\", encoding=\"utf-8\") as file:\n    restored = json.load(file)\nprint(restored[\"name\"])\n```\n\n`dump/load` 对文件写入/读取；`dumps/loads` 对字符串序列化/解析。序列化指把对象转换成适合保存的表示。`ensure_ascii=False` 使中文直接显示，`indent=2` 增加缩进便于阅读；它们不改变记录意义。JSON 文件整体通常是一个值，多次向同一文件连续 `dump` 不会自动变成一个合法的数组。[json 文档](https://docs.python.org/3/library/json.html)。\n\n复习：导入工具不等于复制代码；相对路径依赖工作目录；`w` 会覆盖；CSV 字段需要类型转换，JSON 用于结构化的可序列化值。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-06": {
+      "id": "C01-chapter-06",
+      "title": "异常与检查",
+      "text": "# 6 异常与检查\n\n## 异常（C01-g01-36）\n\n异常是执行过程中遇到无法按正常流程继续的情况。例如 `1 / 0` 抛出 `ZeroDivisionError`；`int(\"abc\")` 抛出 `ValueError`；读取不存在文件可能是 `FileNotFoundError`。语法错误则往往在真正执行前就发现，比如漏写冒号。\n\n可以针对已知、可处理的情况使用 `try/except`：\n\n```python\ndef parse_count(text):\n    try:\n        count = int(text)\n    except ValueError:\n        return None\n    if count < 0:\n        return None\n    return count\n```\n\n契约说明：输入字符串，合法非负整数返回整数；非法或负值返回 `None`。这里将已知转换失败当作输入无效，不是“捕获所有错误就算成功”。若想拒绝非法输入而让调用者处理，可用 `raise ValueError(\"数量必须非负\")`。`raise` 抛出异常；空输入是否非法要由接口规定。\n\n## Traceback（C01-g01-37）\n\nTraceback 是错误发生时的调用路径，列出文件、行号及调用关系。先看最后一行的异常类型与说明，再沿调用路径找到自己负责的文件和出错行。\n\n```text\nTraceback (most recent call last):\n  File \"demo.py\", line 6, in <module>\n    print(average([]))\n  File \"demo.py\", line 3, in average\n    return total / len(values)\nZeroDivisionError: division by zero\n```\n\n这里问题是空列表长度为 0，不是 `print` 本身出错。应先决定空输入的约定，再修复 `average`，而不是删除显示结果的那一行。编辑后记得保存，再运行确认。若是验收脚本导入你的函数，Traceback 可能同时包含 check 和 solution；找到自己的函数位置。\n\n## 断言（C01-g01-38）\n\n`assert condition, \"说明\"` 用于表达开发者预期：条件为假就抛出 `AssertionError`，为真继续执行。\n\n```python\nvalues = [2, 4]\nassert len(values) == 2, \"应有两条记录\"\n```\n\n它适合快速检查开发期假设，但不能代替用户输入校验：Python 优化模式可以移除断言。正式校验需要显式 `if` 与 `raise`。本教材 check 使用显式判定，以便输出预期和实际值；学生函数内部的真实异常不吞掉，保留 Traceback。\n\n“代码没有报错”只代表流程跑完，不代表结果符合题目。验收要检查正确的返回类型、值、边界及是否改变输入。\n\n复习：明确能恢复的输入错误与程序错误；读 Traceback 的底部和自己的代码位置；断言不是生产输入验证。\n\n核对来源：[错误与异常](https://docs.python.org/3/tutorial/errors.html)。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-07": {
+      "id": "C01-chapter-07",
+      "title": "对象与类",
+      "text": "# 7 对象与类\n\n本章先学习能读懂代码的最小概念，暂不深入多重继承、复杂设计模式或模型框架。前置：函数与可变列表。\n\n## 对象、类、属性、方法（C01-g01-39、C01-g01-40、C01-g01-41、C01-g01-42）\n\n对象是程序里的一个具体值，具有类型和状态。`[1, 2]` 是列表对象；类描述一类对象的结构和操作。可以理解为“类是定义，实例是按定义创建的具体对象”。属性是对象保存的数据，如 `record.name`；方法是通过对象调用的操作，如 `record.add(0.8)`。\n\n```python\nclass Experiment:\n    def __init__(self, name):\n        self.name = name\n        self.scores = []\n\n    def add(self, score):\n        self.scores.append(score)\n\n    def count(self):\n        return len(self.scores)\n\nexperiment = Experiment(\"trial-a\")\nexperiment.add(0.8)\nprint(experiment.name, experiment.count())  # trial-a 1\n```\n\n`class Experiment:` 定义类，类名常用首字母大写。方法仍用 `def`，但缩进在类内。`self` 指本次调用所属实例：调用 `experiment.add(0.8)` 时，Python 将 experiment 作为 self，0.8 作为 score。`self` 是约定名称，不是所有类共享的一份对象。\n\n## 初始化方法（C01-g01-43）\n\n创建 `Experiment(\"trial-a\")` 时，`__init__` 在新实例上设置初始状态；不要从它返回自定义值。`self.name`、`self.scores` 是每个实例的属性。在初始化方法内创建新列表，可以让每个实验有独立记录。\n\n不要为了“方便”把可变列表直接放在类主体里，如 `class Experiment: scores = []`，再让所有实例修改它；那会共享类属性列表。实例属性和类属性的完整查找机制后续深入，这里先采用明确的初始化方式。\n\n## 继承（C01-g01-44）\n\n继承允许新类沿用另一类的操作并补充行为。这里 `NamedExperiment` 继承 Experiment，不改变基础初始化，只增加 label 方法：\n\n```python\nclass NamedExperiment(Experiment):\n    def label(self):\n        return \"记录：\" + self.name\n\nnamed = NamedExperiment(\"trial-b\")\nnamed.add(0.9)\nprint(named.label(), named.count())  # 记录：trial-b 1\n```\n\n它仍能调用继承来的 add 和 count。重写方法、`super()`、多个父类的规则暂不要求掌握，后续阅读神经网络模型类时再展开。继承不是强制组织方式；只有几条记录时，函数加字典往往足够。\n\n## 对象引用（C01-g01-45）\n\n```python\nother_name = experiment\nother_name.add(0.6)\nprint(experiment.count())  # 2\nprint(other_name is experiment)  # True\n```\n\n赋值没有复制实验，只给同一个对象增加一个名字。`is` 判断是否同一对象；`==` 通常比较值，具体含义也可由类定义。整数等不可变值的实现细节不应拿来推断引用规则，不要用 `is` 比较普通数值相等。\n\n复习：类定义共同结构，实例拥有状态；方法的 self 对应当前实例；初始化时创建独立可变状态；赋值共享引用。\n\n核对来源：[Python 类、实例与继承](https://docs.python.org/3/tutorial/classes.html)。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C01-chapter-08": {
+      "id": "C01-chapter-08",
+      "title": "引用、复制与代码组织",
+      "text": "# 8 引用、复制与代码组织\n\n## 浅复制与深复制（C01-g01-46）\n\n赋值共享原对象；浅复制只创建新的外层容器，内层对象仍可能共享；深复制递归复制内部对象。用嵌套列表观察区别：\n\n```python\nimport copy\n\noriginal = [[1, 2], [3, 4]]\nalias = original\nshallow = original.copy()\ndeep = copy.deepcopy(original)\nshallow[0].append(9)\nprint(original)  # [[1, 2, 9], [3, 4]]\nprint(deep)      # [[1, 2], [3, 4]]\nprint(alias is original, shallow is original)  # True False\n```\n\n外层不同不能保证内部互不影响。若只是一层整数列表，浅复制足以隔离列表增删；嵌套可变记录需判断共享是否符合目的。深复制有成本，也不是对文件、连接等资源的一般复制方法。本阶段不涉及自定义复制协议。[copy 官方文档](https://docs.python.org/3/library/copy.html)。\n\n## 边界输入（C01-g01-47）\n\n边界是容易改变逻辑的特殊情况，如空列表、单条记录、0、阈值刚好相等、缺失键。先确定契约，再实现。例如求均值时，空列表不能除以 0；可约定返回 `None` 或抛出明确异常，二者都可合理，但不能与题面不一致。\n\n```python\ndef mean_or_none(values):\n    if not values:\n        return None\n    return sum(values) / len(values)\n```\n\n`sum` 求和是内置函数，空列表和为 0。本接口只接收数值列表；非数值不是它承诺支持的输入。测试不是随意喂任何对象，而是验证约定输入及明确要求拒绝的输入。\n\n## 类型标注（C01-g01-48）\n\n```python\ndef mean_or_none(values: list[float]) -> float | None:\n    if not values:\n        return None\n    return sum(values) / len(values)\n```\n\n冒号后的 `list[float]` 说明预期为浮点列表，箭头后的 `float | None` 说明返回浮点数或没有结果。此语法适用于 Python 3.10 及以上。标注帮助人和检查工具理解接口，不会自动转换传入值或阻止错误输入。需要真正检查时仍写逻辑；不要以“有标注”为通过依据。[typing 官方说明](https://docs.python.org/3/library/typing.html)。\n\n## 函数拆分（C01-g01-49）\n\n按责任拆分：读取记录、计算统计、保存结果，分别是不同操作。不要把所有步骤塞进一个函数，也不要把一行自然表达式拆成许多没有意义的函数。\n\n```python\ndef nonnegative(values):\n    result = []\n    for value in values:\n        if value >= 0:\n            result.append(value)\n    return result\n\ndef summarize(values):\n    kept = nonnegative(values)\n    return {\"count\": len(kept), \"total\": sum(kept)}\n```\n\n计算函数不依赖终端输入或文件路径，容易单独测试；保存函数接收计算结果，文件操作的失败也更容易定位。函数名说明用途，题面明确输入和输出，分工才有意义。\n\n复习：先辨别共享，再选择复制深度；写清空输入与边界；标注是约定而非自动校验；按责任拆分代码。完成 PY-C04，并用简答 PY-S02 解释为什么代码输出正确也不足以证明不存在共享状态问题。",
+      "assets": [
+        {
+          "name": "basics_demo.py",
+          "url": "/tutorial-assets/02-Python基础/examples/basics_demo.py"
+        },
+        {
+          "name": "README.md",
+          "url": "/tutorial-assets/02-Python基础/examples/README.md"
+        }
+      ]
+    },
+    "C02-g01-part-1": {
+      "id": "C02-g01-part-1",
+      "title": "数与基本运算",
+      "text": "# 第三章：把基础运算写进代码\n\n范围：C02「数与基本运算」，C02-g01-01—10。数学解释可以先读；运行示例需先学第二章的变量、基本类型、运算符、函数、import 与异常。无需 NumPy 或显卡。目标是理解数值含义并选择合适的表示与运算，不只是算出教材中的某个数字。\n\n## 1. 正负数：先确定基准（C02-g01-01）\n\n以零为基准，正数大于零，负数小于零，零既不是正数也不是负数。数轴向右增大，因此 −2 大于 −5；负号可以表达相反方向，也可以表示取相反数。\n\n给账户记账时，收入记正数、支出记负数。初始余额 100，收入 30，支出 20，则最终为 100 + 30 + (−20) = 110。符号的业务含义由约定决定：温度 −2 不意味着“失去两次温度”。\n\n```python\nbalance = 100\nincome = 30\nexpense = -20\nprint(balance + income + expense)  # 110\nprint(-(-5))  # 5，取负数的相反数\n```\n\n`a - b` 表示从 a 减去 b；所以 `3 - (-2)` 是 5。减去负数与加上它的相反数相同。Python 用 `*` 表示乘法，`/` 表示除法；除数不能为零。\n\n## 2. 分数：表示整体的一部分（C02-g01-02）\n\n分数 a/b 是 a 除以 b，a 为分子，b 为分母，b 不能为零。1/2 与 2/4 表示同一个数；加法先统一分母，例如 1/2 + 1/3 = 3/6 + 2/6 = 5/6，不能直接把两个分母相加。\n\nPython 中 `1 / 3` 给出浮点近似；需要保持精确有理数时使用标准库 `Fraction`：\n\n```python\nfrom fractions import Fraction\n\na = Fraction(1, 2)\nb = Fraction(1, 3)\nprint(a + b)  # 5/6\nprint(Fraction(2, 4) == a)  # True\n```\n\n先把两个整数传入 Fraction，而不是先计算浮点结果再转换。`Fraction(0.1)` 会保留该浮点数的精确有理表示，不保证得到 1/10；`Fraction(\"0.1\")` 可按十进制文本构造 1/10。科学数据本来就是近似测量时，精确分数未必是最合适的表示。\n\n## 3. 小数：数学里的数与计算机表示（C02-g01-03）\n\n小数点左边表示整数部分，右边表示十分之一、百分之一等。0.25 = 25/100 = 1/4。有限小数和无限小数都能表示数，但计算机的浮点表示只有有限精度。\n\n```python\nimport math\n\nprint(0.1 + 0.2)  # 通常显示 0.30000000000000004\nprint(math.isclose(0.1 + 0.2, 0.3))  # True\n```\n\n这不意味着数学加法错误，而是十进制 0.1 等数在二进制浮点中通常不能精确表示。比较计算结果时，要根据量纲和允许误差选择容差，不应机械用 `==`。\n\n如果按十进制规则处理金额，可以从字符串创建 Decimal：\n\n```python\nfrom decimal import Decimal\n\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))  # 0.3\n```\n\nDecimal 也有精度和舍入规则，并不是所有运算都精确；例如 1/3 仍需要舍入。需要输出两位小数时，显示格式与实际保存数值也应分开理解。\n\n## 4. 比例：说明谁相对于谁（C02-g01-04）\n\n比例 a:b 比较两个量。例如 2:3 表示第一部分占两份、第二部分占三份；第一部分占总量的比例是 2/(2+3)，不是 2/3。若总共 10 个单位，则两部分分别为 4 和 6。\n\n比例需要明确顺序、单位和分母。例如样本数中正例:负例 = 2:3，与“正例占全部样本 2/3”不同。比值 a/b 只有在 b 非零时才有定义。\n\n```python\ntotal = 10\nleft_weight = 2\nright_weight = 3\nleft = total * left_weight / (left_weight + right_weight)\nprint(left, total - left)  # 4.0 6.0\n```\n\n权重可以缩放，2:3 与 4:6 的分配比例相同。本章分配函数只接受非负权重，且权重总和必须大于零。\n\n## 5. 百分比：分母为一百的比例（C02-g01-05）\n\n20% = 20/100 = 0.2。代码中 `%` 是取余运算符，不是百分比后缀；要计算 200 的 20%，写 `200 * 0.2`。\n\n价格打八折意味着付原价的 80%，原价 200 元，现价 160 元，减少 40 元。增长率通常以变化前的值作分母：从 100 增到 120，增长率是 (120−100)/100 = 0.2 = 20%。从 120 回到 100 的变化率则约为 −16.67%，两个分母不同。\n\n```python\nold = 100\nnew = 120\nrate = (new - old) / old\nprint(rate)  # 0.2\nprint(f\"{rate:.0%}\")  # 20%，这是显示格式\n```\n\n变化前的值为零时，这个变化率公式没有定义，不能自动当作增长 0%。负基准的变化率在业务上可能有不同解释；本章题目约定变化前数值必须为正数。\n\n## 6. 绝对值：看大小而暂时不看方向（C02-g01-06）\n\n绝对值 |x| 是 x 到零的距离，始终非负。|−3| = 3，|0| = 0。预测为 8、实际为 10 时，带符号误差为 −2，绝对误差为 2；两个量表达的信息不同。\n\n```python\nprediction = 8\nactual = 10\nprint(prediction - actual)  # -2\nprint(abs(prediction - actual))  # 2\n```\n\n取绝对值会丢掉方向。例如 |−3| 与 |3| 相同；不能依据绝对值恢复原来的正负号。\n\n## 7. 幂：重复相乘（C02-g01-07）\n\n在整数正指数下，a 的 n 次幂是 n 个 a 相乘，a 是底数，n 是指数。2³ = 2×2×2 = 8。对非零 a，a⁰ = 1，a⁻ⁿ = 1/aⁿ。本章不讨论数学中 0⁰ 的不同约定；Python 对 `0 ** 0` 的行为不能用来替代数学定义。\n\n```python\nprint(2 ** 3)  # 8\nprint(2 ** -2)  # 0.25\nprint((-2) ** 2)  # 4\nprint(-2 ** 2)  # -4，先算幂再取相反数\n```\n\nPython 的 `**` 表示乘方，`^` 表示按位异或，不能交换使用。括号明确运算顺序；`(-2) ** 2` 与 `-(2 ** 2)` 不同。零的负次幂会涉及除零。\n\n## 8. 平方根：找到平方等于原数的非负数（C02-g01-08）\n\n对非负实数 x，√x 指平方等于 x 的非负数，例如 √9 = 3。方程 y² = 9 有两个实数解 ±3，但符号 √9 本身表示 3。\n\n```python\nimport math\n\nprint(math.sqrt(9))  # 3.0\nprint(math.sqrt(0))  # 0.0\n```\n\n本章只处理实数。`math.sqrt(-1)` 会报 ValueError；复数属于后续内容。无理数如 √2 的浮点结果是近似值，验证平方回原数应使用误差判断。距离计算常需要平方、求和再开平方；完整向量距离留到后续章节。\n\n## 9. 指数：固定底数，改变指数（C02-g01-09）\n\n幂是一种运算；指数函数则强调自变量放在指数位置，例如 f(x)=2ˣ。当 x 每增加 1，输出乘以 2，所以 1、2、4、8 不属于固定增量的增长。\n\n自然指数 eˣ 的底数 e 约为 2.71828，Python 用 `math.exp(x)` 计算。这里先认识它与数值操作，不要求会微积分。\n\n```python\nimport math\n\nprint(math.exp(0))  # 1.0\nprint(math.exp(1))  # 约 2.71828\n```\n\n指数不是 `x * e`。过大的输入可能导致浮点溢出，特别小的结果可能下溢；不能假设有限实数输入总有可表示的浮点输出。本章只练有限的小范围输入。\n\n## 10. 对数：反过来询问指数（C02-g01-10）\n\nlog_b(x)=y 表示 bʸ=x。例如 log₂(8)=3。实数对数要求 x>0，底数 b>0 且 b≠1。ln(x) 表示底数为 e 的自然对数。\n\n```python\nimport math\n\nprint(math.log2(8))  # 3.0\nprint(math.log10(100))  # 2.0\nprint(math.log(math.e))  # 约 1.0，自然对数\n```\n\n不能对零或负数使用本章的实数对数。对同一底数，指数与对数互相对应，但浮点计算有误差。例如 `math.exp(math.log(3))` 应近似等于 3，不必逐位相同。对数能压缩跨多个数量级的正值；完整损失函数和数值稳定技巧留在后续课程。\n\n## 实践与题单\n\n先运行 [examples/basic_operations_demo.py](/tutorial-assets/03-基础运算/examples/basic_operations_demo.py)，对照预测与实际结果。示例文件不要命名为 math.py、fractions.py、decimal.py 或 numbers.py，否则可能遮蔽同名标准库。完成 [固定题单](#practice:C02-g01-01) 中三个合并函数任务：分配与增长率、基础运算、库工具调用。模板、check 与参考实现分开保存；普通示例给出答案是教学，练习模板则需要自己补全。\n\n本章无需每个概念都写一个孤立算法。除零、定义域与容差贯穿三个任务，既检查计算，也检查能否选择正确的输入约定。\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n## 查证来源与版本\n\n查证日期：2026-10-06；本章实际运行环境与审校结果另见 覆盖与审核。数学概念为自编说明，库调用依据官方文档：\n\n- [Python math：sqrt、exp、log 与 isclose](https://docs.python.org/3/library/math.html)：用于实数函数、定义域和误差判断。\n- [Python fractions](https://docs.python.org/3/library/fractions.html)：用于有理数构造。\n- [Python decimal](https://docs.python.org/3/library/decimal.html)：用于十进制表示。",
+      "assets": [
+        {
+          "name": "basic_operations_demo.py",
+          "url": "/tutorial-assets/03-基础运算/examples/basic_operations_demo.py"
+        }
+      ]
+    },
+    "C04-chapter-01": {
+      "id": "C04-chapter-01",
+      "title": "Tensor 表示与属性",
+      "text": "# 第四章：理解 Tensor，并按需求创建它\n\n覆盖：C04-chapter-01「Tensor 表示与属性」、C04-chapter-02「设备与张量创建」，共 25 个原子点。\n\n本章目标是能根据数据含义选择形状、数据类型与设备，创建、转换并检查张量；并非只会生成某个固定的 `(2, 3)` 张量。只需要 CPU。程序示例是完整演示，固定练习另有不含实现的学生模板。\n\n\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n### C04-g01-01 · Tensor 与 ndarray\n\nTensor 是 PyTorch 中承载数值数据的数组对象。它既保存数据，也记录数据的组织方式。NumPy 的 ndarray 是另一种多维数组对象；二者都能表达标量、向量和矩阵，但不是同一个 Python 类型。PyTorch 还支持在设备上计算、自动求导等后续功能。本节不要求 NumPy 语法，不进行共享内存转换，也不把「Tensor」解释成一定有三维以上的数组。\n\n数值本身与装它的对象不同：Python 数值 `3`、列表 `[3]`、Tensor 都可与数字有关，但后续接口接收的类型未必相同。先明确你要返回的是 Tensor，而不是一个看起来像结果的列表。\n\n\n\n### C04-g01-02 · 标量 Tensor\n\n标量是一个单独的数值，例如一次损失为 3。`torch.tensor(3, device=\"cpu\")` 的形状是 `()`，维数是 0，元素个数是 1。空括号表示没有轴，不表示没有数值。\n\n\n\n### C04-g01-03 · 向量 Tensor\n\n`torch.tensor([3, 5, 7], device=\"cpu\")` 把三个数放在一条轴上，形状为 `(3,)`，维数为 1。元组中的逗号用于区分单元素元组与普通括号表达式。向量长度是 3，不等于 Tensor 的维数是 3。\n\n\n\n### C04-g01-04 · 矩阵 Tensor\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n\n\n### C04-g01-05 · 张量轴\n\n轴表示组织数据的一个方向，用从 0 开始的编号区分。上例轴 0 的长度是 2，轴 1 的长度是 3。固定行的位置，再沿行内读取列，便是改变轴 1 上的位置；选择另一行，便是改变轴 0 上的位置。\n\n轴没有天生的「样本」「特征」含义。若两行分别代表两个实验样本，三列分别代表三个测量值，就可以约定轴 0 为样本轴、轴 1 为特征轴。若换成图片数据，含义可能不同，必须随数据说明。三维张量也不是必然有物理空间的长宽高；它可以代表多个二维表。\n\n\n\n### C04-g01-06 · 张量维数\n\n`x.ndim` 是轴的数量。形状 `(2, 3, 4)` 有三条轴，维数为 3。这里的「三维」说的是数组的轴数，与向量空间里「一个向量有三个坐标」所用的维数概念要结合语境区分：`[1, 2, 3]` 有三个分量，但把它存成 Tensor 时是一个一维数组。\n\n\n\n### C04-g01-07 · 每轴长度\n\n`x.shape[0]` 读取轴 0 的长度；`x.shape[1]` 读取轴 1 的长度。方括号在这里是索引，并且编号从 0 开始。标量没有轴，不能读取它的 `shape[0]`。形状 `(0, 3)` 仍有两条轴，但没有行，所以没有元素；「没有元素」与「没有轴」是两回事。\n\n\n\n### C04-g01-08 · shape\n\n`x.shape` 的结果是 `torch.Size([2, 3])` 这样的对象，记录每轴长度。`tuple(x.shape)` 转为普通元组 `(2, 3)`，便于记录和比较。\n\n| 数据组织 | shape | ndim | 元素数 |\n| --- | --- | ---: | ---: |\n| 一个单独数值 | `()` | 0 | 1 |\n| 三个数的一维数组 | `(3,)` | 1 | 3 |\n| 一行三个数 | `(1, 3)` | 2 | 3 |\n| 三行一个数 | `(3, 1)` | 2 | 3 |\n| 两行三个数 | `(2, 3)` | 2 | 6 |\n| 零行三个数 | `(0, 3)` | 2 | 0 |\n\n`(3,)`、`(1, 3)` 和 `(3, 1)` 元素个数相同，但轴结构不同，后续矩阵运算与广播不能随意互换。shape 只描述组织方式，不描述元素类型或所在设备。\n\n\n\n### C04-g01-09 · numel\n\n`x.numel()` 是元素总数。对形状 `(s0, s1, ..., sk)`，将各轴长度相乘得到元素数；`s0` 等表示相应轴的长度。`(2, 3, 4)` 有 `2 × 3 × 4 = 24` 个元素。标量没有轴，元素数仍为 1；某条轴长度为 0 时，元素数为 0。\n\n`numel` 不是字节数。相同元素数在不同 dtype 下可能占不同存储空间，详细内存布局属于后续章节。\n\n\n\n### C04-g01-10 · dtype\n\ndtype 指每个元素使用的数值表示类型。这里只需要三类：`torch.int64` 表示整数，`torch.float32` 和 `torch.float64` 表示不同精度的浮点数，`torch.bool` 表示真假。一个普通 Tensor 的元素有共同的 dtype，不是每个位置单独任选类型。[官方属性说明](https://docs.pytorch.org/docs/2.14/tensor_attributes.html)\n\n值为 1 的整数张量与浮点张量，打印时可能很相似，但不能据此认定类型相同。训练中的连续数值常用浮点类型；类别编号常用整数，真假条件常用 bool。其具体适用规则以后随算法讲解，而不是见到数字就一律转浮点。\n\n\n\n### C04-g01-11 · 张量类型转换\n\n```python\nx = torch.tensor([1, 2, 3], dtype=torch.int64, device=\"cpu\")\ny = x.to(dtype=torch.float32)\n```\n\n`y` 是本次转换的结果；没有重新赋值给 `x`，原变量仍指向原对象。形状保持不变，元素以目标类型表示。转换到同类型和同设备时，`.to` 可能直接返回原对象，不承诺始终复制。把小数转换为整数会失去小数部分，整数的范围也有限；转换并不总能无损。不要把「转换到更高精度」理解为能够找回先前已经舍入掉的信息。\n\n\n\n\n\n\n## 完整演示与衔接\n\n运行 `examples/tensor_basics.py`，依次查看标量/向量/矩阵/空张量的属性，显式转换类型，比较创建方式与两种序列。程序最后使用局部种子比较两次采样是否相同。本章不把内部 check 工作抄成实验步骤；运行演示用于建立观察，题单用于独立迁移到不同输入。\n\n既有 `tensor-create` 教程放在本章之后，可作为函数练习示例；它的 `(2, 3)` 全 1 目标只是一个具体题目的契约，不能替代「能按不同要求创建 Tensor」的学习目标。后续 C04 的索引、形状变换、广播、矩阵乘法和梯度应以本章的轴与属性为前置，本文不提前展开那些算法。\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。",
+      "assets": [
+        {
+          "name": "tensor_basics.py",
+          "url": "/tutorial-assets/04-Tensor创建/examples/tensor_basics.py"
+        }
+      ]
+    },
+    "C04-chapter-02": {
+      "id": "C04-chapter-02",
+      "title": "设备与张量创建",
+      "text": "# 第四章：理解 Tensor，并按需求创建它\n\n覆盖：C04-chapter-01「Tensor 表示与属性」、C04-chapter-02「设备与张量创建」，共 25 个原子点。\n\n本章目标是能根据数据含义选择形状、数据类型与设备，创建、转换并检查张量；并非只会生成某个固定的 `(2, 3)` 张量。只需要 CPU。程序示例是完整演示，固定练习另有不含实现的学生模板。\n\n\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n### C04-g01-12 · 数值精度\n\n浮点数能表示许多带小数的值，但某些十进制小数只能近似表示。float64 通常比 float32 保留更多有效信息，也使用更多每元素存储；两者都不等于无限精度数学实数。类型位数不是承诺所有十进制位精确。[数值精度说明](https://docs.pytorch.org/docs/2.14/notes/numerical_accuracy.html)\n\n精度描述能区分多细的数值；数值范围描述能表示多大的绝对值，两者不是同一个限制。值太大可能溢出为无穷，小到不足以表示时可能舍入为零。本章只使用有限、小量级数据；遇到非常大的或非常小的数值时，不能仅改变打印小数位解决问题。\n\n例如计算 `0.1 + 0.2`，不应仅因为显示成 `0.3000` 就断定与精确的 `0.3` 完全一致。检验浮点结果可按允许误差比较。后面的检查采用 `abs(actual - expected) <= atol + rtol * abs(expected)` 的规则：atol 是接近零时允许的绝对误差，rtol 是随预期值大小缩放的相对误差；两者须由题目精度要求决定，不能为了通过而无限放宽。\n\n\n\n### C04-g01-13 · device\n\ndevice 表示 Tensor 的数据在哪个计算设备上。`x.device` 可以显示 `cpu`；若设备可用，也可能是 `cuda:0` 等。CPU 是本章统一的运行设备。Python 变量名仍在程序中，device 指的是它所引用 Tensor 数据的设备，不是文件保存位置。\n\n本章总是显式写 `device=\"cpu\"`，避免把「常见初始环境默认 CPU」误讲成永远不变的规则。设备可由程序配置改变。[官方设备说明](https://docs.pytorch.org/docs/2.14/tensor_attributes.html)\n\n\n\n### C04-g01-14 · 张量跨设备移动\n\n`y = x.to(device=\"cpu\")` 获取 CPU 上的结果。类型和设备可以一起指定：`x.to(dtype=torch.float32, device=\"cpu\")`。这不是把一行代码文件搬到别处。\n\n可选 CUDA 阅读示例：只有 `torch.cuda.is_available()` 为真，且相应运行环境可用时，才能考虑 `y = x.to(\"cuda\")`，再以 `y.to(\"cpu\")` 回到 CPU。跨设备需要数据传输，会消耗时间和设备内存；通常二元张量运算需匹配设备，不能仅创建一个 GPU 张量就默认所有其他对象自动搬过去。本章不要求执行 CUDA 示例，也没有声称本机测试过跨 CPU/GPU 转移。\n\n\n\n### C04-g01-15 · torch.tensor\n\n已知数值内容时，从 Python 数值、规则列表等建立 Tensor：\n\n```python\nx = torch.tensor([[1, 2], [3, 4]], dtype=torch.float32, device=\"cpu\")\n```\n\n这里数据决定形状 `(2, 2)`，dtype 和 device 由参数决定。`torch.tensor` 复制传入数据；已有 Tensor 的复制、共享内存和梯度历史在后续深入讲解。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.tensor.html)\n\n\n\n### C04-g01-16 · torch.zeros\n\n没有现成数据、只知道形状和希望每个值为 0 时，使用 `torch.zeros((2, 3), dtype=torch.float32, device=\"cpu\")`。第一个参数是形状，不是准备存入的数据。空形状 `()` 创建一个值为 0 的标量，形状 `(0, 3)` 创建无元素的二维 Tensor。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.zeros.html)\n\n\n\n### C04-g01-17 · torch.ones\n\n`torch.ones((2, 3), dtype=torch.float32, device=\"cpu\")` 按形状创建全 1 Tensor。与 zeros 的区别是填充值，形状、类型、设备仍要各自明确。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.ones.html)\n\n\n\n### C04-g01-18 · torch.full\n\n`torch.full((2, 3), 7.5, dtype=torch.float32, device=\"cpu\")` 把所有位置设为 7.5。第一个参数是形状，第二个是填充值。非整数填充值转成整数类型会丢失信息，本章练习仅对适合目标类型的填充值设定验收。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.full.html)\n\n\n\n### C04-g01-19 · torch.arange\n\n```python\nx = torch.arange(1, 7, 2, dtype=torch.int64, device=\"cpu\")\n```\n\n从 1 开始，每次增加 2，到达或越过 7 前结束，所以值为 `[1, 3, 5]`。这个正步长例子包含起点、不包含终点。`torch.arange(4)` 的整数参数默认得到 int64；显式指定 float32 可以得到浮点表示的 0、1、2、3。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.arange.html)\n\n非整数步长受浮点舍入影响，不要把「数值约等于终点」当作保证终点是否包含的方式。负步长的终点规则要按递减方向理解，不能照抄正步长的不等式；本章练习限定步长为 1。\n\n\n\n### C04-g01-20 · torch.linspace\n\n`torch.linspace(0, 1, steps=5, dtype=torch.float32, device=\"cpu\")` 指定的是点数，预期为 `[0, 0.25, 0.5, 0.75, 1]`。当点数至少为 2 时包含两端，间隔为 `(end - start) / (steps - 1)`；end 是终点，start 是起点，steps 是点数。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.linspace.html)\n\n区别：arange 更适合按步长描述序列，linspace 更适合按起点、终点和点数描述采样。不要把 `steps=5` 理解为每次增加 5。`steps=1` 返回起点，`steps=0` 返回空张量；后续函数题限定 steps 至少为 2，避免端点目标不成立。\n\n\n\n### C04-g01-21 · 随机张量创建\n\n`torch.rand((2, 3), dtype=torch.float32, device=\"cpu\")` 创建形状指定、值位于 `[0, 1)` 的均匀随机数；区间含 0 不含 1。`torch.randn` 创建标准正态分布的随机数，数值可为负且不限制在 0 到 1。这里只认识用途，分布概念会在概率章节细讲。[rand 接口](https://docs.pytorch.org/docs/2.14/generated/torch.rand.html)、[randn 接口](https://docs.pytorch.org/docs/2.14/generated/torch.randn.html)\n\n「随机」并不意味着没有规则，也不能用几次样本就断言分布正确。验收形状、类型、范围和指定种子的可复现性，不能要求所有环境永远生成教材截图里的六个数。\n\n\n\n### C04-g01-22 · like 系列创建\n\n`torch.ones_like(x)` 创建与 x 形状、类型、设备相同的全 1 Tensor，x 原来的具体元素值不被复制。类似地有 `zeros_like`、`full_like`，后者还需要指定填充值。可以用 dtype 或 device 参数覆盖对应属性。[ones_like 接口](https://docs.pytorch.org/docs/2.14/generated/torch.ones_like.html)\n\n当 x 是 int64 时，ones_like(x) 也默认是整数。若业务需要浮点，必须明确覆盖类型，而不是因为「全 1」就以为它默认 float32。\n\n\n\n### C04-g01-23 · 默认数据类型\n\n新进程的默认浮点类型通常初始化为 float32，可用 `torch.get_default_dtype()` 读取，程序也可调用 `torch.set_default_dtype` 修改它。默认浮点类型影响部分创建操作；它不意味着所有 Tensor 都是浮点。[官方说明](https://docs.pytorch.org/docs/2.14/generated/torch.get_default_dtype.html)\n\n例如整数列表 `torch.tensor([1, 2])` 通常推断为 int64，浮点列表 `[1.0, 2.0]` 按当前默认浮点类型创建；arange 的整数参数与浮点参数也有不同的类型推断。理解推断规则有助于排错，但练习不应依赖某个编辑器长期保留的全局配置。\n\n\n\n### C04-g01-24 · 显式数据类型\n\n`torch.tensor([1, 2], dtype=torch.float32, device=\"cpu\")` 中，输入数值是整数写法，但结果类型被明确指定为 float32。shape、dtype、device 应作为独立要求验收，不能只看打印值。函数接口中接收 dtype 参数时，应使用调用者传入的类型，不把教材某次示例的 float32 写死。\n\n\n\n### C04-g01-25 · 张量随机种子\n\n随机数通常由算法按内部状态产生。`torch.manual_seed(123)` 固定全局随机数生成器起点；顺序和调用次数也影响后续数值。连续调用 rand 得到的是序列的后续部分，不是每次自动回到同一组值。\n\n在独立练习里，可以使用局部生成器，不改其他代码的全局随机序列：\n\n```python\ngenerator = torch.Generator(device=\"cpu\")\ngenerator.manual_seed(123)\na = torch.rand((2, 3), generator=generator, dtype=torch.float32, device=\"cpu\")\n```\n\nGenerator 是管理随机状态的对象；manual_seed 给这一个生成器设置起点，rand 的 generator 参数选择使用谁的状态。重建生成器并设置同一种子，在同一环境用相同调用顺序才能重现这个例子。相同种子不保证跨版本、跨平台、跨 CPU/GPU 完全一致，也不保证完整训练天然确定性。[官方可复现性说明](https://docs.pytorch.org/docs/2.14/notes/randomness.html)\n\n\n\n## 完整演示与衔接\n\n运行 `examples/tensor_basics.py`，依次查看标量/向量/矩阵/空张量的属性，显式转换类型，比较创建方式与两种序列。程序最后使用局部种子比较两次采样是否相同。本章不把内部 check 工作抄成实验步骤；运行演示用于建立观察，题单用于独立迁移到不同输入。\n\n既有 `tensor-create` 教程放在本章之后，可作为函数练习示例；它的 `(2, 3)` 全 1 目标只是一个具体题目的契约，不能替代「能按不同要求创建 Tensor」的学习目标。后续 C04 的索引、形状变换、广播、矩阵乘法和梯度应以本章的轴与属性为前置，本文不提前展开那些算法。\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。",
+      "assets": [
+        {
+          "name": "tensor_basics.py",
+          "url": "/tutorial-assets/04-Tensor创建/examples/tensor_basics.py"
+        }
+      ]
+    }
+  },
+  "topics": {
+    "C00-g01-01": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 1. 文件：名称与内容是两件事\n\n原子点：`C00-g01-01` · 【工具】\n\n文件是一份可以保存、读取的数据。例如 `记录.txt` 保存文字，`实验图.bmp` 保存图像，`solution.py` 保存程序文字。文件通常有名字，也可能没有扩展名；空文件仍然是文件。文件大小的“字节”是衡量数据量的单位，此时不必背单位换算。\n\n名字用于辨认，内容才是实际数据。两个文件都叫 `记录.txt`，如果分别位于不同文件夹中，就可以是两份不同的记录。\n\n**编辑、保存、重新打开**是三个不同动作。编辑器中看见新文字，不一定说明磁盘上的文件已经更新。自动保存的行为由具体软件决定；本章用“保存并重新打开”检查实际结果。\n\n跟做：\n\n1. 打开 Windows“记事本”，输入 `今天认识了文件。`。\n2. 使用“另存为”，保存到 `AI入门练习`，名字为 `记录.txt`，编码选择 UTF-8（它是把文字存成数据的一种常用规则）。\n3. 关闭这个文件，再从文件夹中打开它，确认文字仍在。\n4. 追加第二行 `保存后重新打开，核对内容。`，保存，再重新打开检查。\n\n如果编辑器恢复了上次打开的页面，不要只凭恢复页面判断磁盘内容已保存；后文会用 `Get-Content` 从实际路径读取文件核对。操作时确认当前打开的是你新建练习目录中的文件。\n\n“保存”通常更新当前文件；“另存为”通常让你选择另一个名称或位置。后者也可能在目标已存在时覆盖它，因此碰到覆盖提示先核对目标。本章创建的名称若已存在，改用新的练习目录。\n\n科研联系：运行程序读取的是保存后的文件。编辑器里的未保存改动，不能当作已经记录的实验版本。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C00-g01-02": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 2. 文件夹：用层级组织文件\n\n原子点：`C00-g01-02` · 【工具】\n\n文件夹，也叫目录，用来容纳文件和其他文件夹。下面每向右缩进一层，表示“放在上一层里面”：\n\n```text\nAI入门练习/\n├─ 记录.txt\n├─ notes/\n│  └─ 记录.txt\n└─ samples/\n   ├─ 文字样例.txt\n   └─ 图片样例.bmp\n```\n\n最外面的 `AI入门练习` 是本次练习的根目录。`notes` 是它的子目录；相对于 `notes`，`AI入门练习` 是父目录。两个 `记录.txt` 名字相同，但位置不同。\n\n跟做：在 `AI入门练习` 内创建 `notes` 和 `samples`。**复制**刚才的 `记录.txt` 到 `notes`，并把副本的内容改为 `这是 notes 中的副本。`。根目录原件应仍保留刚才的两行。\n\n复制产生另一份文件；移动改变文件所在位置。学习时先用复制保留原件，检查副本放到了哪里。后续目录中的“数据”“结果”等名字是组织习惯，名字本身不会改变文件功能。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C00-g01-03": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 3. 文件扩展名：提示格式，不转换内容\n\n原子点：`C00-g01-03` · 【工具】\n\n`记录.txt` 的 `.txt` 是扩展名；它是文件名的一部分，提示可能的格式。扩展名不一定恰好三个字符，有的文件也没有它。Windows 可能隐藏扩展名，所以先确认完整名字。\n\n在 Windows 11 文件资源管理器中选择“查看 → 显示 → 文件扩展名”。这样能分清 `记录.txt` 和误存出来的 `记录.txt.txt`。不同 Windows 版本的菜单位置可能有差异。[Microsoft：Windows 常见文件扩展名](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows)\n\n| 扩展名 | 本课程中的例子 |\n| --- | --- |\n| `.txt` | 普通文字记录 |\n| `.md` | 用 Markdown 规则书写的文本 |\n| `.py` | Python 源代码文本，后面学习如何运行 |\n| `.bmp` | 位图图像 |\n| `.pdf` | 论文或导出的文档 |\n\n给 `notes` 中的副本再复制一份，命名为 `改名实验.pdf`。若 Windows 提示更改扩展名可能使文件无法使用，先确认目标确实是这份新复制的练习文件，再继续；不要对唯一原件做此实验。它仍然保存原来的文字数据，**没有因改名变成有效 PDF**。可用记事本的“文件 → 打开”选择“所有文件”读取这个练习副本。真正转换格式需要合适软件按目标格式导出或重新生成内容，例如文档软件导出 PDF。[Microsoft：扩展名与格式转换](https://support.microsoft.com/en-us/windows/experience/storage-filemanagement/common-file-name-extensions-in-windows)\n\n文件图标或默认打开软件也不能证明内部格式一定正确。不要用“打不开，所以坏了”代替检查格式和应用是否匹配。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C00-g01-04": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 4. 文本文件与二进制文件：读取方式不同\n\n原子点：`C00-g01-04` · 【工具】\n\n所有文件最终都以字节存储。“文本文件”是其中按字符编码规则表示文字的文件；“二进制文件”在日常教学中指主要应按专门格式解释、不能当作普通文字直接阅读的文件。不是“文本不由二进制存储”。\n\n普通文本编辑器适合读取 `.txt`、`.md` 和 `.py` 的源文字。图像数据需要图像软件解释；含文字的 PDF、Word 文档也不等同于纯文本文件。把图片用记事本打开，可能看到杂乱字符或无法显示内容；这不代表图片坏了，也不要用记事本保存它。\n\n本章 `examples` 提供 `文字样例.txt` 和 `图片样例.bmp`，复制到练习目录的 `samples` 中。前者用记事本打开，应读到“样例文字”；后者用 Windows 图像查看器或画图打开，应看到绿色小图块。它们是演示文件，不是需要执行的程序。\n\n如果文字显示异常，也可能是读取编码不匹配，不应仅凭“乱码”判定它是图片或其他二进制格式。当前先保存为 UTF-8；详细编码知识在 Python 文件读取章节学习。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C00-g01-05": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 5. 绝对路径：从明确的根位置定位\n\n原子点：`C00-g01-05` · 【工具】\n\n路径描述文件或目录的位置。这里用普通本地磁盘路径，不讨论网络共享。\n\n假设练习目录实际位于 `D:\\AI入门练习`，根目录文件的绝对路径就是：\n\n```text\nD:\\AI入门练习\\记录.txt\n```\n\n`D:` 是盘符，`\\` 分隔目录层级，最后的 `记录.txt` 是文件名。这是一个完整起点明确的路径；同一台电脑上改变浏览位置不会改变它指向的文件。你的电脑可能没有 D 盘，**例子不是让你创建 D 盘，也不是要原样照抄**。\n\n跟做：打开你自己的练习根目录，点击地址栏查看真实目录路径，复制并记录。文件的完整路径由这个目录路径和 `\\记录.txt` 组成。换到另一个文件夹后，把刚才的目录路径贴入资源管理器地址栏，应能回到练习目录，再找到文件。文件移动或盘符变化后，旧路径可能失效；绝对路径也不是永久标识。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C00-g01-06": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 6. 相对路径：必须说明起点\n\n原子点：`C00-g01-06` · 【工具】\n\n相对路径不写完整盘符和所有上层目录，而是从一个指定的起点出发。例如从 `AI入门练习` 出发，`notes\\记录.txt` 指向 notes 内的副本。\n\n`.` 表示起点目录本身，`..` 表示它的父目录。对上面的结构：\n\n| 明确的起点 | 相对路径 | 实际指向 |\n| --- | --- | --- |\n| `AI入门练习` | `.\\记录.txt` | 根目录原件 |\n| `AI入门练习` | `.\\notes\\记录.txt` | notes 中的副本 |\n| `AI入门练习\\notes` | `.\\记录.txt` | notes 中的副本 |\n| `AI入门练习\\notes` | `..\\记录.txt` | 根目录原件 |\n\n这里的 `..` 是路径中的特殊一段；不要把它理解成文件名的扩展名。相对路径通常方便整体移动一个项目，但目录结构及起点仍要匹配。\n\n一个常见误解是“相对路径一定从程序文件所在位置开始”。实际上，解析规则由使用它的程序或接口决定。下面的 PowerShell 示例以它的当前文件系统位置作为起点；以后写 Python 时还要检查程序的工作目录，不要由脚本位置猜测。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C00-g01-07": {
+      "chapterId": "C00-chapter-01",
+      "tutorial": "## 准备一个专用练习目录\n\n按 `Win + E` 打开 Windows 文件资源管理器，它用于查看、创建和整理电脑上的文件。在你能写入的位置新建一个文件夹，命名为 `AI入门练习`。可以放在“文档”中；你的“文档”可能由 OneDrive 管理，实际位置不一定是 `C:\\Users\\你的名字\\Documents`，请以地址栏显示的路径为准。\n\n后面只操作这个新目录和课程提供的样例副本。不要使用已有论文或唯一一份实验数据做改名实验。\n\n\n\n## 7. 当前工作目录：操作时采用的起点\n\n原子点：`C00-g01-07` · 【工具】\n\n终端是输入命令、查看文字结果的窗口。本节只借助 Windows PowerShell 查看路径，不要求你已经会写程序。可在开始菜单搜索“Windows PowerShell”打开它；Windows Terminal 可能容纳不同类型的终端页，执行本例前确认当前页是 PowerShell，而不是命令提示符或其他 shell。\n\n当前工作目录是当前工具处理相对路径时采用的起点。在本节中，先把 PowerShell 的位置切到你的练习根目录。把下面第一行的路径替换为你自己复制的真实目录；引号是命令的一部分，可以保护含空格的路径。每输入一行，按回车：\n\n```powershell\nSet-Location -LiteralPath 'D:\\AI入门练习'\nGet-Location\nGet-Content -LiteralPath '.\\记录.txt' -Encoding UTF8\nSet-Location -LiteralPath '.\\notes'\nGet-Location\nGet-Content -LiteralPath '.\\记录.txt' -Encoding UTF8\nGet-Content -LiteralPath '..\\记录.txt' -Encoding UTF8\n```\n\n`Set-Location` 改变 PowerShell 的当前位置，`Get-Location` 显示它。第一、第二次 `.\\记录.txt` 使用不同起点，读到原件和副本；最后 `..\\记录.txt` 回到父目录寻找原件。输出位置应是你的真实路径，而不是统一的 D 盘。[Microsoft：管理当前位置](https://learn.microsoft.com/en-us/powershell/scripting/samples/managing-current-location?view=powershell-7.5)\n\n`Get-Content` 读取文件内容，`-LiteralPath` 按实际路径名定位，`-Encoding UTF8` 说明读取文字的编码。本例只读取文件，不写入或删除。[Microsoft：Get-Content](https://learn.microsoft.com/en-us/powershell/module/microsoft.powershell.management/get-content)\n\n若提示找不到路径，先用 `Get-Location` 检查起点，再核对拼写和完整扩展名。资源管理器正在浏览的文件夹与已经打开的终端工作目录不一定相同。AI Helper 的“工作区”用于组织项目，也不应未经检查就当作每个终端的实际工作目录。\n\n\n\n## 复习小结\n\n- 文件保存数据，名称和内容不同；改动后保存，再重新读取核对。\n- 文件夹组织层级；不同文件夹可保存同名的不同文件。\n- 扩展名提示格式；改名、图标和默认应用不能保证内容格式正确。\n- 文本也是字节，读取需要字符编码；图像等文件需按专门格式解释。\n- 绝对路径给完整起点；相对路径必须配合起点，`.` 为当前位置，`..` 为父目录。\n- 当前工作目录影响本例中相对路径的含义；不要把它与脚本目录、资源管理器页面或工作区名称混同。\n\n现在完成固定题单。下一阶段学习程序与终端、Python 基础；本章的路径知识将在保存脚本、读取数据和记录结果时继续使用。"
+    },
+    "C01-g01-01": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 给数据命名：变量与赋值\n\n**C01-g01-01 变量；C01-g01-02 赋值。** 程序会反复使用数据，名字让代码表达数据用途。`price = 20` 将名字 `price` 绑定到整数对象 20。读取 `price` 就能取得当前值。每行代码按顺序执行；赋值右侧先算，再绑定左侧名字。\n\n```python\nprice = 20\ncount = 3\ntotal = price * count\nprint(total)  # 60\ncount = count + 1\nprint(count)  # 4\n```\n\n`print(...)` 把括号中的值显示到终端；`#` 后是给人看的注释。`count = count + 1` 并不是数学等式，而是取出旧值、加 1、重新赋值。名字必须先赋值后使用。建议用 `sample_count` 这样有含义的名字；不要命名为 `print`、`list`，否则会遮住原有工具。变量名不能以数字开头，大小写不同就是不同名字。\n\n"
+    },
+    "C01-g01-02": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 给数据命名：变量与赋值\n\n**C01-g01-01 变量；C01-g01-02 赋值。** 程序会反复使用数据，名字让代码表达数据用途。`price = 20` 将名字 `price` 绑定到整数对象 20。读取 `price` 就能取得当前值。每行代码按顺序执行；赋值右侧先算，再绑定左侧名字。\n\n```python\nprice = 20\ncount = 3\ntotal = price * count\nprint(total)  # 60\ncount = count + 1\nprint(count)  # 4\n```\n\n`print(...)` 把括号中的值显示到终端；`#` 后是给人看的注释。`count = count + 1` 并不是数学等式，而是取出旧值、加 1、重新赋值。名字必须先赋值后使用。建议用 `sample_count` 这样有含义的名字；不要命名为 `print`、`list`，否则会遮住原有工具。变量名不能以数字开头，大小写不同就是不同名字。\n\n"
+    },
+    "C01-g01-03": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 单个值的四种常见类型\n\n**C01-g01-03 整数；C01-g01-04 浮点数；C01-g01-05 布尔值；C01-g01-06 字符串。** 类型说明值支持哪些操作。\n\n| 类型 | 示例 | 适合表示 | 易错点 |\n| --- | --- | --- | --- |\n| `int` 整数 | `3`, `-2` | 样本个数、编号 | 个数通常不能是小数 |\n| `float` 浮点数 | `0.5`, `1.0` | 近似测量、损失 | 小数计算可能有微小误差 |\n| `bool` 布尔值 | `True`, `False` | 条件是否成立 | 首字母大写；不要写成带引号的文本 |\n| `str` 字符串 | `\"实验 A\"`, `\"3\"` | 名称、路径、文本 | `\"3\"` 不等于整数 `3` |\n\n`type(value)` 查看值的类型。类型转换如 `int(\"3\")`、`float(\"0.5\")`、`str(3)` 返回转换结果；`int(\"三\")` 不能自动理解中文数词。`int(3.9)` 截去小数部分，不能当作四舍五入。字符串的单双引号都可以，必须成对；`\"第一行\\n第二行\"` 中 `\\n` 表示换行。`\"实验\" + \"记录\"` 拼接文本，`3 + 4` 做数值加法。\n\n```python\nprint(type(3).__name__)  # int；.__name__ 取类型的名称，后续解释属性\nprint(0.1 + 0.2)        # 通常显示 0.30000000000000004\nprint(\"3\" + \"4\")       # 34\nprint(int(\"3\") + 4)    # 7\n```\n\n浮点数采用有限表示，不能保证每个十进制小数都精确。比较计算结果时，通常看误差是否小于允许值，而不是盲目要求完全相等。允许误差需由任务定义，不是一律放宽。\n\n"
+    },
+    "C01-g01-04": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 单个值的四种常见类型\n\n**C01-g01-03 整数；C01-g01-04 浮点数；C01-g01-05 布尔值；C01-g01-06 字符串。** 类型说明值支持哪些操作。\n\n| 类型 | 示例 | 适合表示 | 易错点 |\n| --- | --- | --- | --- |\n| `int` 整数 | `3`, `-2` | 样本个数、编号 | 个数通常不能是小数 |\n| `float` 浮点数 | `0.5`, `1.0` | 近似测量、损失 | 小数计算可能有微小误差 |\n| `bool` 布尔值 | `True`, `False` | 条件是否成立 | 首字母大写；不要写成带引号的文本 |\n| `str` 字符串 | `\"实验 A\"`, `\"3\"` | 名称、路径、文本 | `\"3\"` 不等于整数 `3` |\n\n`type(value)` 查看值的类型。类型转换如 `int(\"3\")`、`float(\"0.5\")`、`str(3)` 返回转换结果；`int(\"三\")` 不能自动理解中文数词。`int(3.9)` 截去小数部分，不能当作四舍五入。字符串的单双引号都可以，必须成对；`\"第一行\\n第二行\"` 中 `\\n` 表示换行。`\"实验\" + \"记录\"` 拼接文本，`3 + 4` 做数值加法。\n\n```python\nprint(type(3).__name__)  # int；.__name__ 取类型的名称，后续解释属性\nprint(0.1 + 0.2)        # 通常显示 0.30000000000000004\nprint(\"3\" + \"4\")       # 34\nprint(int(\"3\") + 4)    # 7\n```\n\n浮点数采用有限表示，不能保证每个十进制小数都精确。比较计算结果时，通常看误差是否小于允许值，而不是盲目要求完全相等。允许误差需由任务定义，不是一律放宽。\n\n"
+    },
+    "C01-g01-05": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 单个值的四种常见类型\n\n**C01-g01-03 整数；C01-g01-04 浮点数；C01-g01-05 布尔值；C01-g01-06 字符串。** 类型说明值支持哪些操作。\n\n| 类型 | 示例 | 适合表示 | 易错点 |\n| --- | --- | --- | --- |\n| `int` 整数 | `3`, `-2` | 样本个数、编号 | 个数通常不能是小数 |\n| `float` 浮点数 | `0.5`, `1.0` | 近似测量、损失 | 小数计算可能有微小误差 |\n| `bool` 布尔值 | `True`, `False` | 条件是否成立 | 首字母大写；不要写成带引号的文本 |\n| `str` 字符串 | `\"实验 A\"`, `\"3\"` | 名称、路径、文本 | `\"3\"` 不等于整数 `3` |\n\n`type(value)` 查看值的类型。类型转换如 `int(\"3\")`、`float(\"0.5\")`、`str(3)` 返回转换结果；`int(\"三\")` 不能自动理解中文数词。`int(3.9)` 截去小数部分，不能当作四舍五入。字符串的单双引号都可以，必须成对；`\"第一行\\n第二行\"` 中 `\\n` 表示换行。`\"实验\" + \"记录\"` 拼接文本，`3 + 4` 做数值加法。\n\n```python\nprint(type(3).__name__)  # int；.__name__ 取类型的名称，后续解释属性\nprint(0.1 + 0.2)        # 通常显示 0.30000000000000004\nprint(\"3\" + \"4\")       # 34\nprint(int(\"3\") + 4)    # 7\n```\n\n浮点数采用有限表示，不能保证每个十进制小数都精确。比较计算结果时，通常看误差是否小于允许值，而不是盲目要求完全相等。允许误差需由任务定义，不是一律放宽。\n\n"
+    },
+    "C01-g01-06": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 单个值的四种常见类型\n\n**C01-g01-03 整数；C01-g01-04 浮点数；C01-g01-05 布尔值；C01-g01-06 字符串。** 类型说明值支持哪些操作。\n\n| 类型 | 示例 | 适合表示 | 易错点 |\n| --- | --- | --- | --- |\n| `int` 整数 | `3`, `-2` | 样本个数、编号 | 个数通常不能是小数 |\n| `float` 浮点数 | `0.5`, `1.0` | 近似测量、损失 | 小数计算可能有微小误差 |\n| `bool` 布尔值 | `True`, `False` | 条件是否成立 | 首字母大写；不要写成带引号的文本 |\n| `str` 字符串 | `\"实验 A\"`, `\"3\"` | 名称、路径、文本 | `\"3\"` 不等于整数 `3` |\n\n`type(value)` 查看值的类型。类型转换如 `int(\"3\")`、`float(\"0.5\")`、`str(3)` 返回转换结果；`int(\"三\")` 不能自动理解中文数词。`int(3.9)` 截去小数部分，不能当作四舍五入。字符串的单双引号都可以，必须成对；`\"第一行\\n第二行\"` 中 `\\n` 表示换行。`\"实验\" + \"记录\"` 拼接文本，`3 + 4` 做数值加法。\n\n```python\nprint(type(3).__name__)  # int；.__name__ 取类型的名称，后续解释属性\nprint(0.1 + 0.2)        # 通常显示 0.30000000000000004\nprint(\"3\" + \"4\")       # 34\nprint(int(\"3\") + 4)    # 7\n```\n\n浮点数采用有限表示，不能保证每个十进制小数都精确。比较计算结果时，通常看误差是否小于允许值，而不是盲目要求完全相等。允许误差需由任务定义，不是一律放宽。\n\n"
+    },
+    "C01-g01-07": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 表达式：计算、比较和组合条件\n\n**C01-g01-07 算术运算符。** 运算符连接值，形成能求出结果的表达式。`+ - * /` 分别加、减、乘、除；`**` 是乘方，`//` 向下取整除法，`%` 是余数。对这里的整数、浮点数运算，`/` 返回浮点数，例如 `6 / 3` 是 `2.0`。`-7 // 3` 是 `-3`，不是朝 0 截断的 `-2`。除数不能是 0。\n\n**C01-g01-08 比较运算符。** `== != < <= > >=` 的结果是布尔值。`score >= 60` 问“分数是否至少 60”；`=` 则是赋值。`a < b < c` 可表示 b 在 a 和 c 之间。\n\n**C01-g01-09 逻辑运算。** 对布尔条件使用 `and`（都满足）、`or`（至少一个满足）、`not`（取反）。例如 `(score >= 60) and (attended == True)` 表示分数及到场两个条件都满足。布尔变量可直接写 `and attended`。`and`、`or` 会短路：已有结果时不计算后面的条件；在一般对象上它们也可能返回操作数，本章练习限于布尔条件。\n\n**C01-g01-10 运算顺序。** 先括号、乘方、乘除及整除余数、加减，再比较，之后 `not`、`and`、`or`。不确定就加括号，避免靠记忆读复杂表达式。`-2 ** 2` 是 `-(2 ** 2)` 即 -4，`(-2) ** 2` 才是 4。\n\n```python\nprice = 80\ndiscount = 0.75\nprint(price * discount)             # 60.0\nprint((price > 0) and (discount <= 1))  # True\nprint(2 + 3 * 4, (2 + 3) * 4)       # 14 20\n```\n\n练习：先在纸上推算再运行 `8 // 3`、`8 % 3`、`2 + 4 * 3`，用一个布尔条件表示“数量大于 0 并且单价不小于 0”。\n\n复习：类型改变操作含义；赋值改变名字当前指向的值；括号明确计算意图。浮点误差、负数整除和数字字符串是三处常见陷阱。\n\nAPI 核对：[Python 数字和字符串入门](https://docs.python.org/3/tutorial/introduction.html)。本章计算为独立编写示例，不逐字复制文档。"
+    },
+    "C01-g01-08": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 表达式：计算、比较和组合条件\n\n**C01-g01-07 算术运算符。** 运算符连接值，形成能求出结果的表达式。`+ - * /` 分别加、减、乘、除；`**` 是乘方，`//` 向下取整除法，`%` 是余数。对这里的整数、浮点数运算，`/` 返回浮点数，例如 `6 / 3` 是 `2.0`。`-7 // 3` 是 `-3`，不是朝 0 截断的 `-2`。除数不能是 0。\n\n**C01-g01-08 比较运算符。** `== != < <= > >=` 的结果是布尔值。`score >= 60` 问“分数是否至少 60”；`=` 则是赋值。`a < b < c` 可表示 b 在 a 和 c 之间。\n\n**C01-g01-09 逻辑运算。** 对布尔条件使用 `and`（都满足）、`or`（至少一个满足）、`not`（取反）。例如 `(score >= 60) and (attended == True)` 表示分数及到场两个条件都满足。布尔变量可直接写 `and attended`。`and`、`or` 会短路：已有结果时不计算后面的条件；在一般对象上它们也可能返回操作数，本章练习限于布尔条件。\n\n**C01-g01-10 运算顺序。** 先括号、乘方、乘除及整除余数、加减，再比较，之后 `not`、`and`、`or`。不确定就加括号，避免靠记忆读复杂表达式。`-2 ** 2` 是 `-(2 ** 2)` 即 -4，`(-2) ** 2` 才是 4。\n\n```python\nprice = 80\ndiscount = 0.75\nprint(price * discount)             # 60.0\nprint((price > 0) and (discount <= 1))  # True\nprint(2 + 3 * 4, (2 + 3) * 4)       # 14 20\n```\n\n练习：先在纸上推算再运行 `8 // 3`、`8 % 3`、`2 + 4 * 3`，用一个布尔条件表示“数量大于 0 并且单价不小于 0”。\n\n复习：类型改变操作含义；赋值改变名字当前指向的值；括号明确计算意图。浮点误差、负数整除和数字字符串是三处常见陷阱。\n\nAPI 核对：[Python 数字和字符串入门](https://docs.python.org/3/tutorial/introduction.html)。本章计算为独立编写示例，不逐字复制文档。"
+    },
+    "C01-g01-09": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 表达式：计算、比较和组合条件\n\n**C01-g01-07 算术运算符。** 运算符连接值，形成能求出结果的表达式。`+ - * /` 分别加、减、乘、除；`**` 是乘方，`//` 向下取整除法，`%` 是余数。对这里的整数、浮点数运算，`/` 返回浮点数，例如 `6 / 3` 是 `2.0`。`-7 // 3` 是 `-3`，不是朝 0 截断的 `-2`。除数不能是 0。\n\n**C01-g01-08 比较运算符。** `== != < <= > >=` 的结果是布尔值。`score >= 60` 问“分数是否至少 60”；`=` 则是赋值。`a < b < c` 可表示 b 在 a 和 c 之间。\n\n**C01-g01-09 逻辑运算。** 对布尔条件使用 `and`（都满足）、`or`（至少一个满足）、`not`（取反）。例如 `(score >= 60) and (attended == True)` 表示分数及到场两个条件都满足。布尔变量可直接写 `and attended`。`and`、`or` 会短路：已有结果时不计算后面的条件；在一般对象上它们也可能返回操作数，本章练习限于布尔条件。\n\n**C01-g01-10 运算顺序。** 先括号、乘方、乘除及整除余数、加减，再比较，之后 `not`、`and`、`or`。不确定就加括号，避免靠记忆读复杂表达式。`-2 ** 2` 是 `-(2 ** 2)` 即 -4，`(-2) ** 2` 才是 4。\n\n```python\nprice = 80\ndiscount = 0.75\nprint(price * discount)             # 60.0\nprint((price > 0) and (discount <= 1))  # True\nprint(2 + 3 * 4, (2 + 3) * 4)       # 14 20\n```\n\n练习：先在纸上推算再运行 `8 // 3`、`8 % 3`、`2 + 4 * 3`，用一个布尔条件表示“数量大于 0 并且单价不小于 0”。\n\n复习：类型改变操作含义；赋值改变名字当前指向的值；括号明确计算意图。浮点误差、负数整除和数字字符串是三处常见陷阱。\n\nAPI 核对：[Python 数字和字符串入门](https://docs.python.org/3/tutorial/introduction.html)。本章计算为独立编写示例，不逐字复制文档。"
+    },
+    "C01-g01-10": {
+      "chapterId": "C01-chapter-01",
+      "tutorial": "## 表达式：计算、比较和组合条件\n\n**C01-g01-07 算术运算符。** 运算符连接值，形成能求出结果的表达式。`+ - * /` 分别加、减、乘、除；`**` 是乘方，`//` 向下取整除法，`%` 是余数。对这里的整数、浮点数运算，`/` 返回浮点数，例如 `6 / 3` 是 `2.0`。`-7 // 3` 是 `-3`，不是朝 0 截断的 `-2`。除数不能是 0。\n\n**C01-g01-08 比较运算符。** `== != < <= > >=` 的结果是布尔值。`score >= 60` 问“分数是否至少 60”；`=` 则是赋值。`a < b < c` 可表示 b 在 a 和 c 之间。\n\n**C01-g01-09 逻辑运算。** 对布尔条件使用 `and`（都满足）、`or`（至少一个满足）、`not`（取反）。例如 `(score >= 60) and (attended == True)` 表示分数及到场两个条件都满足。布尔变量可直接写 `and attended`。`and`、`or` 会短路：已有结果时不计算后面的条件；在一般对象上它们也可能返回操作数，本章练习限于布尔条件。\n\n**C01-g01-10 运算顺序。** 先括号、乘方、乘除及整除余数、加减，再比较，之后 `not`、`and`、`or`。不确定就加括号，避免靠记忆读复杂表达式。`-2 ** 2` 是 `-(2 ** 2)` 即 -4，`(-2) ** 2` 才是 4。\n\n```python\nprice = 80\ndiscount = 0.75\nprint(price * discount)             # 60.0\nprint((price > 0) and (discount <= 1))  # True\nprint(2 + 3 * 4, (2 + 3) * 4)       # 14 20\n```\n\n练习：先在纸上推算再运行 `8 // 3`、`8 % 3`、`2 + 4 * 3`，用一个布尔条件表示“数量大于 0 并且单价不小于 0”。\n\n复习：类型改变操作含义；赋值改变名字当前指向的值；括号明确计算意图。浮点误差、负数整除和数字字符串是三处常见陷阱。\n\nAPI 核对：[Python 数字和字符串入门](https://docs.python.org/3/tutorial/introduction.html)。本章计算为独立编写示例，不逐字复制文档。"
+    },
+    "C01-g01-11": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 用容器组织多个值\n\n**C01-g01-11 列表。** `losses = [0.9, 0.6, 0.4]` 保存有顺序的一组值，可以重复，也能改变。`len(losses)` 返回元素数，`losses.append(0.3)` 在末尾增加一个元素。点号连接对象和它提供的操作；括号表示调用这个操作。`append` 改变原列表，返回 `None`（没有具体返回结果），不能写 `losses = losses.append(0.3)`，否则名字会指向 `None`。\n\n**C01-g01-12 元组。** `shape = (2, 3)` 表示不可修改的有序组合，常用于固定配置。单元素元组要写 `(2,)`；`(2)` 只是整数 2。元组不能替换元素，但内部若含列表，那个列表仍能变化。\n\n**C01-g01-13 字典。** `record = {\"name\": \"trial-a\", \"score\": 0.8}` 用键找到对应值。`record[\"score\"]` 返回 0.8；`record[\"score\"] = 0.9` 更新值。缺失键用方括号读取会报 `KeyError`；`record.get(\"note\", \"无备注\")` 提供缺省值。键需要满足 Python 的“可哈希”要求，即能提供稳定的查找标识并遵守相等比较规则。此时不需要实现哈希算法；本章用字符串作键，列表不能作为键。\n\n**C01-g01-14 集合。** `labels = {\"cat\", \"dog\", \"cat\"}` 只保留不重复元素。`\"cat\" in labels` 检查成员。集合不是位置序列，不按索引取第几个；不要依赖打印顺序。空集合是 `set()`，空花括号 `{}` 是字典。\n\n**C01-g01-15 可变对象。** 可变指对象自身状态能改变；列表、字典、集合可变，整数、字符串、元组不可变。`text = \"abc\"; text = \"xyz\"` 是重新绑定名字，不是修改旧字符串。可变性与“变量能不能重新赋值”是不同问题，后续引用小节继续解释共享修改。\n\n"
+    },
+    "C01-g01-12": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 用容器组织多个值\n\n**C01-g01-11 列表。** `losses = [0.9, 0.6, 0.4]` 保存有顺序的一组值，可以重复，也能改变。`len(losses)` 返回元素数，`losses.append(0.3)` 在末尾增加一个元素。点号连接对象和它提供的操作；括号表示调用这个操作。`append` 改变原列表，返回 `None`（没有具体返回结果），不能写 `losses = losses.append(0.3)`，否则名字会指向 `None`。\n\n**C01-g01-12 元组。** `shape = (2, 3)` 表示不可修改的有序组合，常用于固定配置。单元素元组要写 `(2,)`；`(2)` 只是整数 2。元组不能替换元素，但内部若含列表，那个列表仍能变化。\n\n**C01-g01-13 字典。** `record = {\"name\": \"trial-a\", \"score\": 0.8}` 用键找到对应值。`record[\"score\"]` 返回 0.8；`record[\"score\"] = 0.9` 更新值。缺失键用方括号读取会报 `KeyError`；`record.get(\"note\", \"无备注\")` 提供缺省值。键需要满足 Python 的“可哈希”要求，即能提供稳定的查找标识并遵守相等比较规则。此时不需要实现哈希算法；本章用字符串作键，列表不能作为键。\n\n**C01-g01-14 集合。** `labels = {\"cat\", \"dog\", \"cat\"}` 只保留不重复元素。`\"cat\" in labels` 检查成员。集合不是位置序列，不按索引取第几个；不要依赖打印顺序。空集合是 `set()`，空花括号 `{}` 是字典。\n\n**C01-g01-15 可变对象。** 可变指对象自身状态能改变；列表、字典、集合可变，整数、字符串、元组不可变。`text = \"abc\"; text = \"xyz\"` 是重新绑定名字，不是修改旧字符串。可变性与“变量能不能重新赋值”是不同问题，后续引用小节继续解释共享修改。\n\n"
+    },
+    "C01-g01-13": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 用容器组织多个值\n\n**C01-g01-11 列表。** `losses = [0.9, 0.6, 0.4]` 保存有顺序的一组值，可以重复，也能改变。`len(losses)` 返回元素数，`losses.append(0.3)` 在末尾增加一个元素。点号连接对象和它提供的操作；括号表示调用这个操作。`append` 改变原列表，返回 `None`（没有具体返回结果），不能写 `losses = losses.append(0.3)`，否则名字会指向 `None`。\n\n**C01-g01-12 元组。** `shape = (2, 3)` 表示不可修改的有序组合，常用于固定配置。单元素元组要写 `(2,)`；`(2)` 只是整数 2。元组不能替换元素，但内部若含列表，那个列表仍能变化。\n\n**C01-g01-13 字典。** `record = {\"name\": \"trial-a\", \"score\": 0.8}` 用键找到对应值。`record[\"score\"]` 返回 0.8；`record[\"score\"] = 0.9` 更新值。缺失键用方括号读取会报 `KeyError`；`record.get(\"note\", \"无备注\")` 提供缺省值。键需要满足 Python 的“可哈希”要求，即能提供稳定的查找标识并遵守相等比较规则。此时不需要实现哈希算法；本章用字符串作键，列表不能作为键。\n\n**C01-g01-14 集合。** `labels = {\"cat\", \"dog\", \"cat\"}` 只保留不重复元素。`\"cat\" in labels` 检查成员。集合不是位置序列，不按索引取第几个；不要依赖打印顺序。空集合是 `set()`，空花括号 `{}` 是字典。\n\n**C01-g01-15 可变对象。** 可变指对象自身状态能改变；列表、字典、集合可变，整数、字符串、元组不可变。`text = \"abc\"; text = \"xyz\"` 是重新绑定名字，不是修改旧字符串。可变性与“变量能不能重新赋值”是不同问题，后续引用小节继续解释共享修改。\n\n"
+    },
+    "C01-g01-14": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 用容器组织多个值\n\n**C01-g01-11 列表。** `losses = [0.9, 0.6, 0.4]` 保存有顺序的一组值，可以重复，也能改变。`len(losses)` 返回元素数，`losses.append(0.3)` 在末尾增加一个元素。点号连接对象和它提供的操作；括号表示调用这个操作。`append` 改变原列表，返回 `None`（没有具体返回结果），不能写 `losses = losses.append(0.3)`，否则名字会指向 `None`。\n\n**C01-g01-12 元组。** `shape = (2, 3)` 表示不可修改的有序组合，常用于固定配置。单元素元组要写 `(2,)`；`(2)` 只是整数 2。元组不能替换元素，但内部若含列表，那个列表仍能变化。\n\n**C01-g01-13 字典。** `record = {\"name\": \"trial-a\", \"score\": 0.8}` 用键找到对应值。`record[\"score\"]` 返回 0.8；`record[\"score\"] = 0.9` 更新值。缺失键用方括号读取会报 `KeyError`；`record.get(\"note\", \"无备注\")` 提供缺省值。键需要满足 Python 的“可哈希”要求，即能提供稳定的查找标识并遵守相等比较规则。此时不需要实现哈希算法；本章用字符串作键，列表不能作为键。\n\n**C01-g01-14 集合。** `labels = {\"cat\", \"dog\", \"cat\"}` 只保留不重复元素。`\"cat\" in labels` 检查成员。集合不是位置序列，不按索引取第几个；不要依赖打印顺序。空集合是 `set()`，空花括号 `{}` 是字典。\n\n**C01-g01-15 可变对象。** 可变指对象自身状态能改变；列表、字典、集合可变，整数、字符串、元组不可变。`text = \"abc\"; text = \"xyz\"` 是重新绑定名字，不是修改旧字符串。可变性与“变量能不能重新赋值”是不同问题，后续引用小节继续解释共享修改。\n\n"
+    },
+    "C01-g01-15": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 用容器组织多个值\n\n**C01-g01-11 列表。** `losses = [0.9, 0.6, 0.4]` 保存有顺序的一组值，可以重复，也能改变。`len(losses)` 返回元素数，`losses.append(0.3)` 在末尾增加一个元素。点号连接对象和它提供的操作；括号表示调用这个操作。`append` 改变原列表，返回 `None`（没有具体返回结果），不能写 `losses = losses.append(0.3)`，否则名字会指向 `None`。\n\n**C01-g01-12 元组。** `shape = (2, 3)` 表示不可修改的有序组合，常用于固定配置。单元素元组要写 `(2,)`；`(2)` 只是整数 2。元组不能替换元素，但内部若含列表，那个列表仍能变化。\n\n**C01-g01-13 字典。** `record = {\"name\": \"trial-a\", \"score\": 0.8}` 用键找到对应值。`record[\"score\"]` 返回 0.8；`record[\"score\"] = 0.9` 更新值。缺失键用方括号读取会报 `KeyError`；`record.get(\"note\", \"无备注\")` 提供缺省值。键需要满足 Python 的“可哈希”要求，即能提供稳定的查找标识并遵守相等比较规则。此时不需要实现哈希算法；本章用字符串作键，列表不能作为键。\n\n**C01-g01-14 集合。** `labels = {\"cat\", \"dog\", \"cat\"}` 只保留不重复元素。`\"cat\" in labels` 检查成员。集合不是位置序列，不按索引取第几个；不要依赖打印顺序。空集合是 `set()`，空花括号 `{}` 是字典。\n\n**C01-g01-15 可变对象。** 可变指对象自身状态能改变；列表、字典、集合可变，整数、字符串、元组不可变。`text = \"abc\"; text = \"xyz\"` 是重新绑定名字，不是修改旧字符串。可变性与“变量能不能重新赋值”是不同问题，后续引用小节继续解释共享修改。\n\n"
+    },
+    "C01-g01-16": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 找到元素：索引、负索引、切片\n\n**C01-g01-16 索引。** `losses[0]` 取第一个元素，索引从 0 开始。长度 n 的列表，非负索引有效范围是 0 到 n-1。空列表没有第一个元素。字符串也能按索引取出长度为 1 的字符串。\n\n**C01-g01-17 负索引。** `losses[-1]` 是最后一个，`[-2]` 是倒数第二个。长度为 n 时，最小有效负索引是 -n；`-0` 还是 0，不是最后一个。\n\n**C01-g01-18 切片。** `items[start:stop:step]` 取一段，包含起点、不含终点。省略步长默认 1；`[:2]` 取前两个，`[2:]` 从第三个到末尾，`[::2]` 隔一个取一个，`[::-1]` 反向。步长不可为 0。超界单个索引报错，但切片按实际范围截取，可以得到空容器。\n\n```python\nvalues = [10, 20, 30, 40]\nprint(values[0], values[-1])  # 10 40\nprint(values[1:3])           # [20, 30]\nprint(values[4:10])          # []\nprint(values[::-1])          # [40, 30, 20, 10]\n```\n\n列表切片创建一个新的外层列表，内部可变对象可能仍共享，不能把它当成深复制。\n\n"
+    },
+    "C01-g01-17": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 找到元素：索引、负索引、切片\n\n**C01-g01-16 索引。** `losses[0]` 取第一个元素，索引从 0 开始。长度 n 的列表，非负索引有效范围是 0 到 n-1。空列表没有第一个元素。字符串也能按索引取出长度为 1 的字符串。\n\n**C01-g01-17 负索引。** `losses[-1]` 是最后一个，`[-2]` 是倒数第二个。长度为 n 时，最小有效负索引是 -n；`-0` 还是 0，不是最后一个。\n\n**C01-g01-18 切片。** `items[start:stop:step]` 取一段，包含起点、不含终点。省略步长默认 1；`[:2]` 取前两个，`[2:]` 从第三个到末尾，`[::2]` 隔一个取一个，`[::-1]` 反向。步长不可为 0。超界单个索引报错，但切片按实际范围截取，可以得到空容器。\n\n```python\nvalues = [10, 20, 30, 40]\nprint(values[0], values[-1])  # 10 40\nprint(values[1:3])           # [20, 30]\nprint(values[4:10])          # []\nprint(values[::-1])          # [40, 30, 20, 10]\n```\n\n列表切片创建一个新的外层列表，内部可变对象可能仍共享，不能把它当成深复制。\n\n"
+    },
+    "C01-g01-18": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 找到元素：索引、负索引、切片\n\n**C01-g01-16 索引。** `losses[0]` 取第一个元素，索引从 0 开始。长度 n 的列表，非负索引有效范围是 0 到 n-1。空列表没有第一个元素。字符串也能按索引取出长度为 1 的字符串。\n\n**C01-g01-17 负索引。** `losses[-1]` 是最后一个，`[-2]` 是倒数第二个。长度为 n 时，最小有效负索引是 -n；`-0` 还是 0，不是最后一个。\n\n**C01-g01-18 切片。** `items[start:stop:step]` 取一段，包含起点、不含终点。省略步长默认 1；`[:2]` 取前两个，`[2:]` 从第三个到末尾，`[::2]` 隔一个取一个，`[::-1]` 反向。步长不可为 0。超界单个索引报错，但切片按实际范围截取，可以得到空容器。\n\n```python\nvalues = [10, 20, 30, 40]\nprint(values[0], values[-1])  # 10 40\nprint(values[1:3])           # [20, 30]\nprint(values[4:10])          # []\nprint(values[::-1])          # [40, 30, 20, 10]\n```\n\n列表切片创建一个新的外层列表，内部可变对象可能仍共享，不能把它当成深复制。\n\n"
+    },
+    "C01-g01-19": {
+      "chapterId": "C01-chapter-02",
+      "tutorial": "## 逐项读取：遍历\n\n**C01-g01-19 遍历。** 遍历是按容器提供的规则依次处理元素。`for value in values:` 每次把当前元素绑定给 `value`，下面缩进的行重复执行。冒号开始代码块；用四个空格缩进，不混用 Tab。本章只先看最简单遍历，循环控制在下一章展开。\n\n```python\nfor value in [10, 20, 30]:\n    print(value)\n```\n\n输出三行 10、20、30。遍历字典默认得到键；`for key, value in record.items():` 得到每个键和值。逗号将一对结果拆到两个名字，这称为解包。需要位置和内容时，`for index, value in enumerate(values):` 同时得到索引和元素，索引默认从 0 开始。\n\n不要边遍历同一列表边删元素，容易跳过项；后面学习“把需要保留的元素放进新列表”的方式。\n\n复习：列表按位置、字典按键、集合按成员；切片终点不包含；空输入必须单独考虑。\n\n核对来源：[数据结构](https://docs.python.org/3/tutorial/datastructures.html)、[索引与切片](https://docs.python.org/3/tutorial/introduction.html#text)。"
+    },
+    "C01-g01-20": {
+      "chapterId": "C01-chapter-03",
+      "tutorial": "## 条件判断（C01-g01-20）\n\n`if` 表示“如果条件成立就执行”。`elif` 表示前面的条件不成立时，再检查一个条件；`else` 表示以上都不成立时的处理。一次判断链只进入第一个满足的分支。代码块按四个空格缩进，冒号不能漏。\n\n```python\nscore = 75\nif score >= 90:\n    print(\"优秀\")\nelif score >= 60:\n    print(\"通过\")\nelse:\n    print(\"需要复习\")\n```\n\n输出“通过”。分支顺序重要：若先判断 `score >= 60`，95 也会先进入“通过”，后面的优秀分支不会再检查。独立写两个 `if` 则可能执行两个分支。\n\n空列表、空字符串、0、`None` 等在条件中视作假。可以写 `if values:` 判断非空；但“非空”不是“包含有效数据”，仍要按任务检查内容。\n\n"
+    },
+    "C01-g01-21": {
+      "chapterId": "C01-chapter-03",
+      "tutorial": "## 循环（C01-g01-21）\n\n`for` 常用于已有数据或已知次数。`range(3)` 提供 0、1、2；`range(1, 4)` 提供 1、2、3，终点 4 不包含。`range(start, stop, step)` 也能设置步长，0 步长不合法。\n\n```python\ntotal = 0\nfor value in [2, 4, 6]:\n    total = total + value\nprint(total)  # 12\n```\n\n`total` 在循环前设为 0，这是“累计器”的初始值。若每次在循环内重设 0，就只留下最后一次计算。空列表一次也不进入循环，所以这里自然得到 0。\n\n`while` 在每次执行前检查条件；适合次数由状态决定的任务。\n\n```python\nremaining = 3\nwhile remaining > 0:\n    print(remaining)\n    remaining = remaining - 1\n```\n\n输出 3、2、1。更新状态使条件最终变假；漏掉更新可能形成无限循环。若程序持续运行且无法结束，可在终端中停止后检查循环条件。\n\n"
+    },
+    "C01-g01-22": {
+      "chapterId": "C01-chapter-03",
+      "tutorial": "## 终止与跳过（C01-g01-22）\n\n`break` 立即退出最近一层循环；`continue` 跳过本次剩下的代码，进入下一次迭代。二者只在循环中使用，不是函数返回。\n\n```python\nfor value in [3, -1, 8, 99, 2]:\n    if value == 99:\n        break\n    if value < 0:\n        continue\n    print(value)\n```\n\n输出 3、8。99 表示本例停止标记，后面的 2 不处理；-1 被跳过。嵌套循环中，内层的 `break` 不会自动退出外层。本阶段不需要背复杂嵌套模式，先能清楚解释每次迭代处理什么。\n\n练习：用循环把非负数放到新列表中，原列表保持原样；试验空列表、全部负数、含 0 三种情况。这是 PY-C01 的一部分。\n\n复习：条件链顺序决定结果；循环前初始化、循环中更新；`break` 结束循环，`continue` 只结束一次迭代。\n\n核对来源：[Python 控制流程](https://docs.python.org/3/tutorial/controlflow.html)。"
+    },
+    "C01-g01-23": {
+      "chapterId": "C01-chapter-04",
+      "tutorial": "## 函数与参数（C01-g01-23、C01-g01-24）\n\n函数是一段有名字、可重复调用的处理过程。`def` 定义函数，括号内声明它需要的输入，冒号后的缩进内容是函数体。定义时不会执行函数体，调用才会执行。\n\n```python\ndef discounted_price(price, rate):\n    result = price * rate\n    return result\n\nprint(discounted_price(80, 0.75))  # 60.0\nprint(discounted_price(price=20, rate=0.5))  # 10.0\n```\n\n定义里的 `price`、`rate` 是参数名；调用的 80、0.75 是实际传入的值。按位置传入时顺序必须对应；按名字传入叫关键字参数，更清楚。缺少必要参数、重复传同一个参数会报错。对函数而言，输入来自参数，而非题面里某一组固定值。\n\n"
+    },
+    "C01-g01-24": {
+      "chapterId": "C01-chapter-04",
+      "tutorial": "## 函数与参数（C01-g01-23、C01-g01-24）\n\n函数是一段有名字、可重复调用的处理过程。`def` 定义函数，括号内声明它需要的输入，冒号后的缩进内容是函数体。定义时不会执行函数体，调用才会执行。\n\n```python\ndef discounted_price(price, rate):\n    result = price * rate\n    return result\n\nprint(discounted_price(80, 0.75))  # 60.0\nprint(discounted_price(price=20, rate=0.5))  # 10.0\n```\n\n定义里的 `price`、`rate` 是参数名；调用的 80、0.75 是实际传入的值。按位置传入时顺序必须对应；按名字传入叫关键字参数，更清楚。缺少必要参数、重复传同一个参数会报错。对函数而言，输入来自参数，而非题面里某一组固定值。\n\n"
+    },
+    "C01-g01-25": {
+      "chapterId": "C01-chapter-04",
+      "tutorial": "## 默认参数（C01-g01-25）\n\n`def scale(value, factor=1):` 允许调用时省略 factor，使用 1。必填参数放在带默认值参数之前。本例 `scale(3)` 是 3，`scale(3, 2)` 是 6。\n\n默认值在函数定义时计算一次；不要用 `[]` 或 `{}` 当作每次都应独立的新容器默认值。需要可选列表时用 `None`，在函数内部创建列表。`None` 表示这里没有提供值，`is None` 检查它。\n\n```python\ndef add_note(note, notes=None):\n    if notes is None:\n        notes = []\n    notes.append(note)\n    return notes\n```\n\n若调用者显式传入列表，这个函数会修改该列表；这种行为必须在接口里讲清。PY-C01 要求不修改输入，不能直接照抄这个示例。\n\n"
+    },
+    "C01-g01-26": {
+      "chapterId": "C01-chapter-04",
+      "tutorial": "## 返回值与局部变量（C01-g01-26、C01-g01-27）\n\n`return` 将结果交给调用者，并结束当前函数。没有执行 `return` 或写 `return` 不带值，结果是 `None`。`print` 在终端显示，不负责把结果作为函数输出交付。\n\n```python\ndef total_and_count(values):\n    total = 0\n    for value in values:\n        total = total + value\n    return total, len(values)\n\ntotal, count = total_and_count([2, 4])\nprint(total, count)  # 6 2\n```\n\n逗号把两个结果组成元组，调用处再解包。函数内创建的 `total` 是局部变量，通常只能在函数本次调用中按这个名字使用。外面的同名变量并不自动被改写。函数可以读取外层名字，但入门阶段优先用参数与返回值，避免依赖不明显的全局状态。\n\n局部名字与外部名字分开，并不表示可变输入会被复制：参数仍引用调用者传入的对象。修改列表内容可能影响调用者，这在引用章节解释。\n\n"
+    },
+    "C01-g01-27": {
+      "chapterId": "C01-chapter-04",
+      "tutorial": "## 返回值与局部变量（C01-g01-26、C01-g01-27）\n\n`return` 将结果交给调用者，并结束当前函数。没有执行 `return` 或写 `return` 不带值，结果是 `None`。`print` 在终端显示，不负责把结果作为函数输出交付。\n\n```python\ndef total_and_count(values):\n    total = 0\n    for value in values:\n        total = total + value\n    return total, len(values)\n\ntotal, count = total_and_count([2, 4])\nprint(total, count)  # 6 2\n```\n\n逗号把两个结果组成元组，调用处再解包。函数内创建的 `total` 是局部变量，通常只能在函数本次调用中按这个名字使用。外面的同名变量并不自动被改写。函数可以读取外层名字，但入门阶段优先用参数与返回值，避免依赖不明显的全局状态。\n\n局部名字与外部名字分开，并不表示可变输入会被复制：参数仍引用调用者传入的对象。修改列表内容可能影响调用者，这在引用章节解释。\n\n"
+    },
+    "C01-g01-28": {
+      "chapterId": "C01-chapter-04",
+      "tutorial": "## 模块（C01-g01-28）\n\n模块是组织可复用代码的单位，常见形式是一份 `.py` 文件。例如把函数放在 `metrics.py`，另一文件通过 `import metrics` 再调用 `metrics.total_and_count(...)`。两个文件在同一目录时，普通脚本运行通常能够找到它；环境和导入路径更复杂的情况留到工程章节。\n\n模块与函数不是一回事：一个模块可包含多个函数、常量和类。下一章解释 `import` 和脚本入口，避免“只是导入却运行了一大堆演示”。\n\n复习：明确输入和输出；显示不等于返回；默认可变值与可变参数共享都可能产生意外影响。\n\n核对来源：[函数定义与默认参数](https://docs.python.org/3/tutorial/controlflow.html#defining-functions)、[模块](https://docs.python.org/3/tutorial/modules.html)。"
+    },
+    "C01-g01-29": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## 导入与脚本入口（C01-g01-29、C01-g01-30）\n\nPython 自带的标准库提供许多工具，不需要重新编写。`import math` 引入模块名，`math.sqrt(9)` 调用其中的平方根函数。`from math import sqrt` 直接引入函数名，之后写 `sqrt(9)`。只引入需要的名字，不建议用 `import *`。`import csv`、`import json` 是后面的标准库模块。不要把练习文件命名为 `csv.py`、`json.py`，以免遮住标准库。\n\n`__name__` 是 Python 给模块的名字。文件作为入口运行时，它的值是 `\"__main__\"`；被普通导入时通常是模块名。下面约定让演示只在直接运行时发生：\n\n```python\ndef greet(name):\n    return \"你好，\" + name\n\nif __name__ == \"__main__\":\n    print(greet(\"学习者\"))\n```\n\n保存为 `greeting.py` 后，`python greeting.py` 显示问候；其他脚本 `import greeting` 不会执行这个受保护的打印。导入仍会执行模块顶层未受保护代码，所以文件读写等副作用应放进函数或入口中。[模块官方说明](https://docs.python.org/3/tutorial/modules.html#executing-modules-as-scripts)。\n\n"
+    },
+    "C01-g01-30": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## 导入与脚本入口（C01-g01-29、C01-g01-30）\n\nPython 自带的标准库提供许多工具，不需要重新编写。`import math` 引入模块名，`math.sqrt(9)` 调用其中的平方根函数。`from math import sqrt` 直接引入函数名，之后写 `sqrt(9)`。只引入需要的名字，不建议用 `import *`。`import csv`、`import json` 是后面的标准库模块。不要把练习文件命名为 `csv.py`、`json.py`，以免遮住标准库。\n\n`__name__` 是 Python 给模块的名字。文件作为入口运行时，它的值是 `\"__main__\"`；被普通导入时通常是模块名。下面约定让演示只在直接运行时发生：\n\n```python\ndef greet(name):\n    return \"你好，\" + name\n\nif __name__ == \"__main__\":\n    print(greet(\"学习者\"))\n```\n\n保存为 `greeting.py` 后，`python greeting.py` 显示问候；其他脚本 `import greeting` 不会执行这个受保护的打印。导入仍会执行模块顶层未受保护代码，所以文件读写等副作用应放进函数或入口中。[模块官方说明](https://docs.python.org/3/tutorial/modules.html#executing-modules-as-scripts)。\n\n"
+    },
+    "C01-g01-31": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## 读写文本与编码（C01-g01-31、C01-g01-32、C01-g01-33）\n\n路径是文件位置；相对路径从当前工作目录出发，不一定从脚本目录出发。`open(path, mode, encoding=...)` 打开文件，`with` 在结束这段代码块后自动关闭文件，即使中途发生异常也会关闭。\n\n```python\nwith open(\"note.txt\", \"w\", encoding=\"utf-8\") as file:\n    file.write(\"实验 A\\n分数：0.8\\n\")\n\nwith open(\"note.txt\", \"r\", encoding=\"utf-8\") as file:\n    text = file.read()\nprint(text)\n```\n\n`as file` 给打开后的文件对象起名。`write` 把字符串写入文件，不自动补换行。`read` 读取文本；大文件可以 `for line in file:` 逐行处理。`r` 是读取，文件不存在会报错；`w` 创建或覆盖文件；`a` 在末尾追加。只在专用练习目录运行上例，避免覆盖已有笔记。\n\n编码是字符与字节之间的转换规则。读取与写入必须使用匹配的编码；这里统一 UTF-8 支持中文。乱码不等于原文件损坏，先检查读取方式；不要随意用忽略错误来丢掉数据。文本模式和二进制模式不同，本章记录使用文本模式。[输入输出说明](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files)。\n\n"
+    },
+    "C01-g01-32": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## 读写文本与编码（C01-g01-31、C01-g01-32、C01-g01-33）\n\n路径是文件位置；相对路径从当前工作目录出发，不一定从脚本目录出发。`open(path, mode, encoding=...)` 打开文件，`with` 在结束这段代码块后自动关闭文件，即使中途发生异常也会关闭。\n\n```python\nwith open(\"note.txt\", \"w\", encoding=\"utf-8\") as file:\n    file.write(\"实验 A\\n分数：0.8\\n\")\n\nwith open(\"note.txt\", \"r\", encoding=\"utf-8\") as file:\n    text = file.read()\nprint(text)\n```\n\n`as file` 给打开后的文件对象起名。`write` 把字符串写入文件，不自动补换行。`read` 读取文本；大文件可以 `for line in file:` 逐行处理。`r` 是读取，文件不存在会报错；`w` 创建或覆盖文件；`a` 在末尾追加。只在专用练习目录运行上例，避免覆盖已有笔记。\n\n编码是字符与字节之间的转换规则。读取与写入必须使用匹配的编码；这里统一 UTF-8 支持中文。乱码不等于原文件损坏，先检查读取方式；不要随意用忽略错误来丢掉数据。文本模式和二进制模式不同，本章记录使用文本模式。[输入输出说明](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files)。\n\n"
+    },
+    "C01-g01-33": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## 读写文本与编码（C01-g01-31、C01-g01-32、C01-g01-33）\n\n路径是文件位置；相对路径从当前工作目录出发，不一定从脚本目录出发。`open(path, mode, encoding=...)` 打开文件，`with` 在结束这段代码块后自动关闭文件，即使中途发生异常也会关闭。\n\n```python\nwith open(\"note.txt\", \"w\", encoding=\"utf-8\") as file:\n    file.write(\"实验 A\\n分数：0.8\\n\")\n\nwith open(\"note.txt\", \"r\", encoding=\"utf-8\") as file:\n    text = file.read()\nprint(text)\n```\n\n`as file` 给打开后的文件对象起名。`write` 把字符串写入文件，不自动补换行。`read` 读取文本；大文件可以 `for line in file:` 逐行处理。`r` 是读取，文件不存在会报错；`w` 创建或覆盖文件；`a` 在末尾追加。只在专用练习目录运行上例，避免覆盖已有笔记。\n\n编码是字符与字节之间的转换规则。读取与写入必须使用匹配的编码；这里统一 UTF-8 支持中文。乱码不等于原文件损坏，先检查读取方式；不要随意用忽略错误来丢掉数据。文本模式和二进制模式不同，本章记录使用文本模式。[输入输出说明](https://docs.python.org/3/tutorial/inputoutput.html#reading-and-writing-files)。\n\n"
+    },
+    "C01-g01-34": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## CSV 表格记录（C01-g01-34）\n\nCSV 是按行保存表格的文本格式。可以有一行表头；每行含多个字段。字段里也可能含逗号、引号和换行，因此不能简单用 `split(\",\")` 或手动拼逗号代替解析。\n\n```python\nimport csv\n\nwith open(\"scores.csv\", \"w\", encoding=\"utf-8\", newline=\"\") as file:\n    writer = csv.writer(file)\n    writer.writerow([\"name\", \"score\"])\n    writer.writerow([\"实验,A\", 0.8])\n\nwith open(\"scores.csv\", \"r\", encoding=\"utf-8\", newline=\"\") as file:\n    reader = csv.DictReader(file)\n    for row in reader:\n        print(row[\"name\"], float(row[\"score\"]))\n```\n\n`writerow` 写一行；`DictReader` 使用表头，将每行变成字典。读回字段通常是字符串，需要按字段含义转换，缺失、非法数值也要处理。`newline=\"\"` 将换行处理交给 CSV 模块，按官方约定使用。[csv 文档](https://docs.python.org/3/library/csv.html)。\n\n"
+    },
+    "C01-g01-35": {
+      "chapterId": "C01-chapter-05",
+      "tutorial": "## JSON 配置与结构化记录（C01-g01-35）\n\nJSON 能保存列表、字典和基本值，适合配置与结构化结果；不是所有 Python 对象都能直接保存。JSON 对象的键是字符串；标准 JSON 也不表示集合、自定义类或任意函数。\n\n```python\nimport json\n\nrecord = {\"name\": \"实验 A\", \"scores\": [0.8, 0.9], \"done\": True}\nwith open(\"record.json\", \"w\", encoding=\"utf-8\") as file:\n    json.dump(record, file, ensure_ascii=False, indent=2)\nwith open(\"record.json\", \"r\", encoding=\"utf-8\") as file:\n    restored = json.load(file)\nprint(restored[\"name\"])\n```\n\n`dump/load` 对文件写入/读取；`dumps/loads` 对字符串序列化/解析。序列化指把对象转换成适合保存的表示。`ensure_ascii=False` 使中文直接显示，`indent=2` 增加缩进便于阅读；它们不改变记录意义。JSON 文件整体通常是一个值，多次向同一文件连续 `dump` 不会自动变成一个合法的数组。[json 文档](https://docs.python.org/3/library/json.html)。\n\n复习：导入工具不等于复制代码；相对路径依赖工作目录；`w` 会覆盖；CSV 字段需要类型转换，JSON 用于结构化的可序列化值。"
+    },
+    "C01-g01-36": {
+      "chapterId": "C01-chapter-06",
+      "tutorial": "## 异常（C01-g01-36）\n\n异常是执行过程中遇到无法按正常流程继续的情况。例如 `1 / 0` 抛出 `ZeroDivisionError`；`int(\"abc\")` 抛出 `ValueError`；读取不存在文件可能是 `FileNotFoundError`。语法错误则往往在真正执行前就发现，比如漏写冒号。\n\n可以针对已知、可处理的情况使用 `try/except`：\n\n```python\ndef parse_count(text):\n    try:\n        count = int(text)\n    except ValueError:\n        return None\n    if count < 0:\n        return None\n    return count\n```\n\n契约说明：输入字符串，合法非负整数返回整数；非法或负值返回 `None`。这里将已知转换失败当作输入无效，不是“捕获所有错误就算成功”。若想拒绝非法输入而让调用者处理，可用 `raise ValueError(\"数量必须非负\")`。`raise` 抛出异常；空输入是否非法要由接口规定。\n\n"
+    },
+    "C01-g01-37": {
+      "chapterId": "C01-chapter-06",
+      "tutorial": "## Traceback（C01-g01-37）\n\nTraceback 是错误发生时的调用路径，列出文件、行号及调用关系。先看最后一行的异常类型与说明，再沿调用路径找到自己负责的文件和出错行。\n\n```text\nTraceback (most recent call last):\n  File \"demo.py\", line 6, in <module>\n    print(average([]))\n  File \"demo.py\", line 3, in average\n    return total / len(values)\nZeroDivisionError: division by zero\n```\n\n这里问题是空列表长度为 0，不是 `print` 本身出错。应先决定空输入的约定，再修复 `average`，而不是删除显示结果的那一行。编辑后记得保存，再运行确认。若是验收脚本导入你的函数，Traceback 可能同时包含 check 和 solution；找到自己的函数位置。\n\n"
+    },
+    "C01-g01-38": {
+      "chapterId": "C01-chapter-06",
+      "tutorial": "## 断言（C01-g01-38）\n\n`assert condition, \"说明\"` 用于表达开发者预期：条件为假就抛出 `AssertionError`，为真继续执行。\n\n```python\nvalues = [2, 4]\nassert len(values) == 2, \"应有两条记录\"\n```\n\n它适合快速检查开发期假设，但不能代替用户输入校验：Python 优化模式可以移除断言。正式校验需要显式 `if` 与 `raise`。本教材 check 使用显式判定，以便输出预期和实际值；学生函数内部的真实异常不吞掉，保留 Traceback。\n\n“代码没有报错”只代表流程跑完，不代表结果符合题目。验收要检查正确的返回类型、值、边界及是否改变输入。\n\n复习：明确能恢复的输入错误与程序错误；读 Traceback 的底部和自己的代码位置；断言不是生产输入验证。\n\n核对来源：[错误与异常](https://docs.python.org/3/tutorial/errors.html)。"
+    },
+    "C01-g01-39": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 对象、类、属性、方法（C01-g01-39、C01-g01-40、C01-g01-41、C01-g01-42）\n\n对象是程序里的一个具体值，具有类型和状态。`[1, 2]` 是列表对象；类描述一类对象的结构和操作。可以理解为“类是定义，实例是按定义创建的具体对象”。属性是对象保存的数据，如 `record.name`；方法是通过对象调用的操作，如 `record.add(0.8)`。\n\n```python\nclass Experiment:\n    def __init__(self, name):\n        self.name = name\n        self.scores = []\n\n    def add(self, score):\n        self.scores.append(score)\n\n    def count(self):\n        return len(self.scores)\n\nexperiment = Experiment(\"trial-a\")\nexperiment.add(0.8)\nprint(experiment.name, experiment.count())  # trial-a 1\n```\n\n`class Experiment:` 定义类，类名常用首字母大写。方法仍用 `def`，但缩进在类内。`self` 指本次调用所属实例：调用 `experiment.add(0.8)` 时，Python 将 experiment 作为 self，0.8 作为 score。`self` 是约定名称，不是所有类共享的一份对象。\n\n"
+    },
+    "C01-g01-40": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 对象、类、属性、方法（C01-g01-39、C01-g01-40、C01-g01-41、C01-g01-42）\n\n对象是程序里的一个具体值，具有类型和状态。`[1, 2]` 是列表对象；类描述一类对象的结构和操作。可以理解为“类是定义，实例是按定义创建的具体对象”。属性是对象保存的数据，如 `record.name`；方法是通过对象调用的操作，如 `record.add(0.8)`。\n\n```python\nclass Experiment:\n    def __init__(self, name):\n        self.name = name\n        self.scores = []\n\n    def add(self, score):\n        self.scores.append(score)\n\n    def count(self):\n        return len(self.scores)\n\nexperiment = Experiment(\"trial-a\")\nexperiment.add(0.8)\nprint(experiment.name, experiment.count())  # trial-a 1\n```\n\n`class Experiment:` 定义类，类名常用首字母大写。方法仍用 `def`，但缩进在类内。`self` 指本次调用所属实例：调用 `experiment.add(0.8)` 时，Python 将 experiment 作为 self，0.8 作为 score。`self` 是约定名称，不是所有类共享的一份对象。\n\n"
+    },
+    "C01-g01-41": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 对象、类、属性、方法（C01-g01-39、C01-g01-40、C01-g01-41、C01-g01-42）\n\n对象是程序里的一个具体值，具有类型和状态。`[1, 2]` 是列表对象；类描述一类对象的结构和操作。可以理解为“类是定义，实例是按定义创建的具体对象”。属性是对象保存的数据，如 `record.name`；方法是通过对象调用的操作，如 `record.add(0.8)`。\n\n```python\nclass Experiment:\n    def __init__(self, name):\n        self.name = name\n        self.scores = []\n\n    def add(self, score):\n        self.scores.append(score)\n\n    def count(self):\n        return len(self.scores)\n\nexperiment = Experiment(\"trial-a\")\nexperiment.add(0.8)\nprint(experiment.name, experiment.count())  # trial-a 1\n```\n\n`class Experiment:` 定义类，类名常用首字母大写。方法仍用 `def`，但缩进在类内。`self` 指本次调用所属实例：调用 `experiment.add(0.8)` 时，Python 将 experiment 作为 self，0.8 作为 score。`self` 是约定名称，不是所有类共享的一份对象。\n\n"
+    },
+    "C01-g01-42": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 对象、类、属性、方法（C01-g01-39、C01-g01-40、C01-g01-41、C01-g01-42）\n\n对象是程序里的一个具体值，具有类型和状态。`[1, 2]` 是列表对象；类描述一类对象的结构和操作。可以理解为“类是定义，实例是按定义创建的具体对象”。属性是对象保存的数据，如 `record.name`；方法是通过对象调用的操作，如 `record.add(0.8)`。\n\n```python\nclass Experiment:\n    def __init__(self, name):\n        self.name = name\n        self.scores = []\n\n    def add(self, score):\n        self.scores.append(score)\n\n    def count(self):\n        return len(self.scores)\n\nexperiment = Experiment(\"trial-a\")\nexperiment.add(0.8)\nprint(experiment.name, experiment.count())  # trial-a 1\n```\n\n`class Experiment:` 定义类，类名常用首字母大写。方法仍用 `def`，但缩进在类内。`self` 指本次调用所属实例：调用 `experiment.add(0.8)` 时，Python 将 experiment 作为 self，0.8 作为 score。`self` 是约定名称，不是所有类共享的一份对象。\n\n"
+    },
+    "C01-g01-43": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 初始化方法（C01-g01-43）\n\n创建 `Experiment(\"trial-a\")` 时，`__init__` 在新实例上设置初始状态；不要从它返回自定义值。`self.name`、`self.scores` 是每个实例的属性。在初始化方法内创建新列表，可以让每个实验有独立记录。\n\n不要为了“方便”把可变列表直接放在类主体里，如 `class Experiment: scores = []`，再让所有实例修改它；那会共享类属性列表。实例属性和类属性的完整查找机制后续深入，这里先采用明确的初始化方式。\n\n"
+    },
+    "C01-g01-44": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 继承（C01-g01-44）\n\n继承允许新类沿用另一类的操作并补充行为。这里 `NamedExperiment` 继承 Experiment，不改变基础初始化，只增加 label 方法：\n\n```python\nclass NamedExperiment(Experiment):\n    def label(self):\n        return \"记录：\" + self.name\n\nnamed = NamedExperiment(\"trial-b\")\nnamed.add(0.9)\nprint(named.label(), named.count())  # 记录：trial-b 1\n```\n\n它仍能调用继承来的 add 和 count。重写方法、`super()`、多个父类的规则暂不要求掌握，后续阅读神经网络模型类时再展开。继承不是强制组织方式；只有几条记录时，函数加字典往往足够。\n\n"
+    },
+    "C01-g01-45": {
+      "chapterId": "C01-chapter-07",
+      "tutorial": "## 对象引用（C01-g01-45）\n\n```python\nother_name = experiment\nother_name.add(0.6)\nprint(experiment.count())  # 2\nprint(other_name is experiment)  # True\n```\n\n赋值没有复制实验，只给同一个对象增加一个名字。`is` 判断是否同一对象；`==` 通常比较值，具体含义也可由类定义。整数等不可变值的实现细节不应拿来推断引用规则，不要用 `is` 比较普通数值相等。\n\n复习：类定义共同结构，实例拥有状态；方法的 self 对应当前实例；初始化时创建独立可变状态；赋值共享引用。\n\n核对来源：[Python 类、实例与继承](https://docs.python.org/3/tutorial/classes.html)。"
+    },
+    "C01-g01-46": {
+      "chapterId": "C01-chapter-08",
+      "tutorial": "## 浅复制与深复制（C01-g01-46）\n\n赋值共享原对象；浅复制只创建新的外层容器，内层对象仍可能共享；深复制递归复制内部对象。用嵌套列表观察区别：\n\n```python\nimport copy\n\noriginal = [[1, 2], [3, 4]]\nalias = original\nshallow = original.copy()\ndeep = copy.deepcopy(original)\nshallow[0].append(9)\nprint(original)  # [[1, 2, 9], [3, 4]]\nprint(deep)      # [[1, 2], [3, 4]]\nprint(alias is original, shallow is original)  # True False\n```\n\n外层不同不能保证内部互不影响。若只是一层整数列表，浅复制足以隔离列表增删；嵌套可变记录需判断共享是否符合目的。深复制有成本，也不是对文件、连接等资源的一般复制方法。本阶段不涉及自定义复制协议。[copy 官方文档](https://docs.python.org/3/library/copy.html)。\n\n"
+    },
+    "C01-g01-47": {
+      "chapterId": "C01-chapter-08",
+      "tutorial": "## 边界输入（C01-g01-47）\n\n边界是容易改变逻辑的特殊情况，如空列表、单条记录、0、阈值刚好相等、缺失键。先确定契约，再实现。例如求均值时，空列表不能除以 0；可约定返回 `None` 或抛出明确异常，二者都可合理，但不能与题面不一致。\n\n```python\ndef mean_or_none(values):\n    if not values:\n        return None\n    return sum(values) / len(values)\n```\n\n`sum` 求和是内置函数，空列表和为 0。本接口只接收数值列表；非数值不是它承诺支持的输入。测试不是随意喂任何对象，而是验证约定输入及明确要求拒绝的输入。\n\n"
+    },
+    "C01-g01-48": {
+      "chapterId": "C01-chapter-08",
+      "tutorial": "## 类型标注（C01-g01-48）\n\n```python\ndef mean_or_none(values: list[float]) -> float | None:\n    if not values:\n        return None\n    return sum(values) / len(values)\n```\n\n冒号后的 `list[float]` 说明预期为浮点列表，箭头后的 `float | None` 说明返回浮点数或没有结果。此语法适用于 Python 3.10 及以上。标注帮助人和检查工具理解接口，不会自动转换传入值或阻止错误输入。需要真正检查时仍写逻辑；不要以“有标注”为通过依据。[typing 官方说明](https://docs.python.org/3/library/typing.html)。\n\n"
+    },
+    "C01-g01-49": {
+      "chapterId": "C01-chapter-08",
+      "tutorial": "## 函数拆分（C01-g01-49）\n\n按责任拆分：读取记录、计算统计、保存结果，分别是不同操作。不要把所有步骤塞进一个函数，也不要把一行自然表达式拆成许多没有意义的函数。\n\n```python\ndef nonnegative(values):\n    result = []\n    for value in values:\n        if value >= 0:\n            result.append(value)\n    return result\n\ndef summarize(values):\n    kept = nonnegative(values)\n    return {\"count\": len(kept), \"total\": sum(kept)}\n```\n\n计算函数不依赖终端输入或文件路径，容易单独测试；保存函数接收计算结果，文件操作的失败也更容易定位。函数名说明用途，题面明确输入和输出，分工才有意义。\n\n复习：先辨别共享，再选择复制深度；写清空输入与边界；标注是约定而非自动校验；按责任拆分代码。完成 PY-C04，并用简答 PY-S02 解释为什么代码输出正确也不足以证明不存在共享状态问题。"
+    },
+    "C02-g01-01": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 1. 正负数：先确定基准（C02-g01-01）\n\n以零为基准，正数大于零，负数小于零，零既不是正数也不是负数。数轴向右增大，因此 −2 大于 −5；负号可以表达相反方向，也可以表示取相反数。\n\n给账户记账时，收入记正数、支出记负数。初始余额 100，收入 30，支出 20，则最终为 100 + 30 + (−20) = 110。符号的业务含义由约定决定：温度 −2 不意味着“失去两次温度”。\n\n```python\nbalance = 100\nincome = 30\nexpense = -20\nprint(balance + income + expense)  # 110\nprint(-(-5))  # 5，取负数的相反数\n```\n\n`a - b` 表示从 a 减去 b；所以 `3 - (-2)` 是 5。减去负数与加上它的相反数相同。Python 用 `*` 表示乘法，`/` 表示除法；除数不能为零。\n\n\n\n## 实践与题单\n\n先运行 [examples/basic_operations_demo.py](/tutorial-assets/03-基础运算/examples/basic_operations_demo.py)，对照预测与实际结果。示例文件不要命名为 math.py、fractions.py、decimal.py 或 numbers.py，否则可能遮蔽同名标准库。完成 [固定题单](#practice:C02-g01-01) 中三个合并函数任务：分配与增长率、基础运算、库工具调用。模板、check 与参考实现分开保存；普通示例给出答案是教学，练习模板则需要自己补全。\n\n本章无需每个概念都写一个孤立算法。除零、定义域与容差贯穿三个任务，既检查计算，也检查能否选择正确的输入约定。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-02": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 2. 分数：表示整体的一部分（C02-g01-02）\n\n分数 a/b 是 a 除以 b，a 为分子，b 为分母，b 不能为零。1/2 与 2/4 表示同一个数；加法先统一分母，例如 1/2 + 1/3 = 3/6 + 2/6 = 5/6，不能直接把两个分母相加。\n\nPython 中 `1 / 3` 给出浮点近似；需要保持精确有理数时使用标准库 `Fraction`：\n\n```python\nfrom fractions import Fraction\n\na = Fraction(1, 2)\nb = Fraction(1, 3)\nprint(a + b)  # 5/6\nprint(Fraction(2, 4) == a)  # True\n```\n\n先把两个整数传入 Fraction，而不是先计算浮点结果再转换。`Fraction(0.1)` 会保留该浮点数的精确有理表示，不保证得到 1/10；`Fraction(\"0.1\")` 可按十进制文本构造 1/10。科学数据本来就是近似测量时，精确分数未必是最合适的表示。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-03": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 3. 小数：数学里的数与计算机表示（C02-g01-03）\n\n小数点左边表示整数部分，右边表示十分之一、百分之一等。0.25 = 25/100 = 1/4。有限小数和无限小数都能表示数，但计算机的浮点表示只有有限精度。\n\n```python\nimport math\n\nprint(0.1 + 0.2)  # 通常显示 0.30000000000000004\nprint(math.isclose(0.1 + 0.2, 0.3))  # True\n```\n\n这不意味着数学加法错误，而是十进制 0.1 等数在二进制浮点中通常不能精确表示。比较计算结果时，要根据量纲和允许误差选择容差，不应机械用 `==`。\n\n如果按十进制规则处理金额，可以从字符串创建 Decimal：\n\n```python\nfrom decimal import Decimal\n\nprint(Decimal(\"0.1\") + Decimal(\"0.2\"))  # 0.3\n```\n\nDecimal 也有精度和舍入规则，并不是所有运算都精确；例如 1/3 仍需要舍入。需要输出两位小数时，显示格式与实际保存数值也应分开理解。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-04": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 4. 比例：说明谁相对于谁（C02-g01-04）\n\n比例 a:b 比较两个量。例如 2:3 表示第一部分占两份、第二部分占三份；第一部分占总量的比例是 2/(2+3)，不是 2/3。若总共 10 个单位，则两部分分别为 4 和 6。\n\n比例需要明确顺序、单位和分母。例如样本数中正例:负例 = 2:3，与“正例占全部样本 2/3”不同。比值 a/b 只有在 b 非零时才有定义。\n\n```python\ntotal = 10\nleft_weight = 2\nright_weight = 3\nleft = total * left_weight / (left_weight + right_weight)\nprint(left, total - left)  # 4.0 6.0\n```\n\n权重可以缩放，2:3 与 4:6 的分配比例相同。本章分配函数只接受非负权重，且权重总和必须大于零。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-05": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 5. 百分比：分母为一百的比例（C02-g01-05）\n\n20% = 20/100 = 0.2。代码中 `%` 是取余运算符，不是百分比后缀；要计算 200 的 20%，写 `200 * 0.2`。\n\n价格打八折意味着付原价的 80%，原价 200 元，现价 160 元，减少 40 元。增长率通常以变化前的值作分母：从 100 增到 120，增长率是 (120−100)/100 = 0.2 = 20%。从 120 回到 100 的变化率则约为 −16.67%，两个分母不同。\n\n```python\nold = 100\nnew = 120\nrate = (new - old) / old\nprint(rate)  # 0.2\nprint(f\"{rate:.0%}\")  # 20%，这是显示格式\n```\n\n变化前的值为零时，这个变化率公式没有定义，不能自动当作增长 0%。负基准的变化率在业务上可能有不同解释；本章题目约定变化前数值必须为正数。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-06": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 6. 绝对值：看大小而暂时不看方向（C02-g01-06）\n\n绝对值 |x| 是 x 到零的距离，始终非负。|−3| = 3，|0| = 0。预测为 8、实际为 10 时，带符号误差为 −2，绝对误差为 2；两个量表达的信息不同。\n\n```python\nprediction = 8\nactual = 10\nprint(prediction - actual)  # -2\nprint(abs(prediction - actual))  # 2\n```\n\n取绝对值会丢掉方向。例如 |−3| 与 |3| 相同；不能依据绝对值恢复原来的正负号。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-07": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 7. 幂：重复相乘（C02-g01-07）\n\n在整数正指数下，a 的 n 次幂是 n 个 a 相乘，a 是底数，n 是指数。2³ = 2×2×2 = 8。对非零 a，a⁰ = 1，a⁻ⁿ = 1/aⁿ。本章不讨论数学中 0⁰ 的不同约定；Python 对 `0 ** 0` 的行为不能用来替代数学定义。\n\n```python\nprint(2 ** 3)  # 8\nprint(2 ** -2)  # 0.25\nprint((-2) ** 2)  # 4\nprint(-2 ** 2)  # -4，先算幂再取相反数\n```\n\nPython 的 `**` 表示乘方，`^` 表示按位异或，不能交换使用。括号明确运算顺序；`(-2) ** 2` 与 `-(2 ** 2)` 不同。零的负次幂会涉及除零。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-08": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 8. 平方根：找到平方等于原数的非负数（C02-g01-08）\n\n对非负实数 x，√x 指平方等于 x 的非负数，例如 √9 = 3。方程 y² = 9 有两个实数解 ±3，但符号 √9 本身表示 3。\n\n```python\nimport math\n\nprint(math.sqrt(9))  # 3.0\nprint(math.sqrt(0))  # 0.0\n```\n\n本章只处理实数。`math.sqrt(-1)` 会报 ValueError；复数属于后续内容。无理数如 √2 的浮点结果是近似值，验证平方回原数应使用误差判断。距离计算常需要平方、求和再开平方；完整向量距离留到后续章节。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-09": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 9. 指数：固定底数，改变指数（C02-g01-09）\n\n幂是一种运算；指数函数则强调自变量放在指数位置，例如 f(x)=2ˣ。当 x 每增加 1，输出乘以 2，所以 1、2、4、8 不属于固定增量的增长。\n\n自然指数 eˣ 的底数 e 约为 2.71828，Python 用 `math.exp(x)` 计算。这里先认识它与数值操作，不要求会微积分。\n\n```python\nimport math\n\nprint(math.exp(0))  # 1.0\nprint(math.exp(1))  # 约 2.71828\n```\n\n指数不是 `x * e`。过大的输入可能导致浮点溢出，特别小的结果可能下溢；不能假设有限实数输入总有可表示的浮点输出。本章只练有限的小范围输入。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C02-g01-10": {
+      "chapterId": "C02-g01-part-1",
+      "tutorial": "## 10. 对数：反过来询问指数（C02-g01-10）\n\nlog_b(x)=y 表示 bʸ=x。例如 log₂(8)=3。实数对数要求 x>0，底数 b>0 且 b≠1。ln(x) 表示底数为 e 的自然对数。\n\n```python\nimport math\n\nprint(math.log2(8))  # 3.0\nprint(math.log10(100))  # 2.0\nprint(math.log(math.e))  # 约 1.0，自然对数\n```\n\n不能对零或负数使用本章的实数对数。对同一底数，指数与对数互相对应，但浮点计算有误差。例如 `math.exp(math.log(3))` 应近似等于 3，不必逐位相同。对数能压缩跨多个数量级的正值；完整损失函数和数值稳定技巧留在后续课程。\n\n\n\n## 复习小结\n\n- 正负表示相对基准的方向；绝对值表示距离，丢掉方向。\n- 分数与小数是数的不同表示；浮点近似、Fraction 与 Decimal 有不同用途。\n- 比例先说清比较对象和分母；百分比转成比例再计算，增长率的基准需明确。\n- `**` 是乘方；平方根取非负根；指数将变量放在指数位置，对数反问对应的指数。\n- 实数平方根输入非负，对数输入为正；浮点验收使用合理容差，代码异常与概念错误分别处理。\n\n"
+    },
+    "C04-g01-01": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-01 · Tensor 与 ndarray\n\nTensor 是 PyTorch 中承载数值数据的数组对象。它既保存数据，也记录数据的组织方式。NumPy 的 ndarray 是另一种多维数组对象；二者都能表达标量、向量和矩阵，但不是同一个 Python 类型。PyTorch 还支持在设备上计算、自动求导等后续功能。本节不要求 NumPy 语法，不进行共享内存转换，也不把「Tensor」解释成一定有三维以上的数组。\n\n数值本身与装它的对象不同：Python 数值 `3`、列表 `[3]`、Tensor 都可与数字有关，但后续接口接收的类型未必相同。先明确你要返回的是 Tensor，而不是一个看起来像结果的列表。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-02": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-02 · 标量 Tensor\n\n标量是一个单独的数值，例如一次损失为 3。`torch.tensor(3, device=\"cpu\")` 的形状是 `()`，维数是 0，元素个数是 1。空括号表示没有轴，不表示没有数值。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-03": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-03 · 向量 Tensor\n\n`torch.tensor([3, 5, 7], device=\"cpu\")` 把三个数放在一条轴上，形状为 `(3,)`，维数为 1。元组中的逗号用于区分单元素元组与普通括号表达式。向量长度是 3，不等于 Tensor 的维数是 3。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-04": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-04 · 矩阵 Tensor\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-05": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-05 · 张量轴\n\n轴表示组织数据的一个方向，用从 0 开始的编号区分。上例轴 0 的长度是 2，轴 1 的长度是 3。固定行的位置，再沿行内读取列，便是改变轴 1 上的位置；选择另一行，便是改变轴 0 上的位置。\n\n轴没有天生的「样本」「特征」含义。若两行分别代表两个实验样本，三列分别代表三个测量值，就可以约定轴 0 为样本轴、轴 1 为特征轴。若换成图片数据，含义可能不同，必须随数据说明。三维张量也不是必然有物理空间的长宽高；它可以代表多个二维表。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-06": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-06 · 张量维数\n\n`x.ndim` 是轴的数量。形状 `(2, 3, 4)` 有三条轴，维数为 3。这里的「三维」说的是数组的轴数，与向量空间里「一个向量有三个坐标」所用的维数概念要结合语境区分：`[1, 2, 3]` 有三个分量，但把它存成 Tensor 时是一个一维数组。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-07": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-07 · 每轴长度\n\n`x.shape[0]` 读取轴 0 的长度；`x.shape[1]` 读取轴 1 的长度。方括号在这里是索引，并且编号从 0 开始。标量没有轴，不能读取它的 `shape[0]`。形状 `(0, 3)` 仍有两条轴，但没有行，所以没有元素；「没有元素」与「没有轴」是两回事。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-08": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-08 · shape\n\n`x.shape` 的结果是 `torch.Size([2, 3])` 这样的对象，记录每轴长度。`tuple(x.shape)` 转为普通元组 `(2, 3)`，便于记录和比较。\n\n| 数据组织 | shape | ndim | 元素数 |\n| --- | --- | ---: | ---: |\n| 一个单独数值 | `()` | 0 | 1 |\n| 三个数的一维数组 | `(3,)` | 1 | 3 |\n| 一行三个数 | `(1, 3)` | 2 | 3 |\n| 三行一个数 | `(3, 1)` | 2 | 3 |\n| 两行三个数 | `(2, 3)` | 2 | 6 |\n| 零行三个数 | `(0, 3)` | 2 | 0 |\n\n`(3,)`、`(1, 3)` 和 `(3, 1)` 元素个数相同，但轴结构不同，后续矩阵运算与广播不能随意互换。shape 只描述组织方式，不描述元素类型或所在设备。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-09": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-09 · numel\n\n`x.numel()` 是元素总数。对形状 `(s0, s1, ..., sk)`，将各轴长度相乘得到元素数；`s0` 等表示相应轴的长度。`(2, 3, 4)` 有 `2 × 3 × 4 = 24` 个元素。标量没有轴，元素数仍为 1；某条轴长度为 0 时，元素数为 0。\n\n`numel` 不是字节数。相同元素数在不同 dtype 下可能占不同存储空间，详细内存布局属于后续章节。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-10": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-10 · dtype\n\ndtype 指每个元素使用的数值表示类型。这里只需要三类：`torch.int64` 表示整数，`torch.float32` 和 `torch.float64` 表示不同精度的浮点数，`torch.bool` 表示真假。一个普通 Tensor 的元素有共同的 dtype，不是每个位置单独任选类型。[官方属性说明](https://docs.pytorch.org/docs/2.14/tensor_attributes.html)\n\n值为 1 的整数张量与浮点张量，打印时可能很相似，但不能据此认定类型相同。训练中的连续数值常用浮点类型；类别编号常用整数，真假条件常用 bool。其具体适用规则以后随算法讲解，而不是见到数字就一律转浮点。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-11": {
+      "chapterId": "C04-chapter-01",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n### C04-g01-11 · 张量类型转换\n\n```python\nx = torch.tensor([1, 2, 3], dtype=torch.int64, device=\"cpu\")\ny = x.to(dtype=torch.float32)\n```\n\n`y` 是本次转换的结果；没有重新赋值给 `x`，原变量仍指向原对象。形状保持不变，元素以目标类型表示。转换到同类型和同设备时，`.to` 可能直接返回原对象，不承诺始终复制。把小数转换为整数会失去小数部分，整数的范围也有限；转换并不总能无损。不要把「转换到更高精度」理解为能够找回先前已经舍入掉的信息。\n\n\n\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-12": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-12 · 数值精度\n\n浮点数能表示许多带小数的值，但某些十进制小数只能近似表示。float64 通常比 float32 保留更多有效信息，也使用更多每元素存储；两者都不等于无限精度数学实数。类型位数不是承诺所有十进制位精确。[数值精度说明](https://docs.pytorch.org/docs/2.14/notes/numerical_accuracy.html)\n\n精度描述能区分多细的数值；数值范围描述能表示多大的绝对值，两者不是同一个限制。值太大可能溢出为无穷，小到不足以表示时可能舍入为零。本章只使用有限、小量级数据；遇到非常大的或非常小的数值时，不能仅改变打印小数位解决问题。\n\n例如计算 `0.1 + 0.2`，不应仅因为显示成 `0.3000` 就断定与精确的 `0.3` 完全一致。检验浮点结果可按允许误差比较。后面的检查采用 `abs(actual - expected) <= atol + rtol * abs(expected)` 的规则：atol 是接近零时允许的绝对误差，rtol 是随预期值大小缩放的相对误差；两者须由题目精度要求决定，不能为了通过而无限放宽。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-13": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-13 · device\n\ndevice 表示 Tensor 的数据在哪个计算设备上。`x.device` 可以显示 `cpu`；若设备可用，也可能是 `cuda:0` 等。CPU 是本章统一的运行设备。Python 变量名仍在程序中，device 指的是它所引用 Tensor 数据的设备，不是文件保存位置。\n\n本章总是显式写 `device=\"cpu\"`，避免把「常见初始环境默认 CPU」误讲成永远不变的规则。设备可由程序配置改变。[官方设备说明](https://docs.pytorch.org/docs/2.14/tensor_attributes.html)\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-14": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-14 · 张量跨设备移动\n\n`y = x.to(device=\"cpu\")` 获取 CPU 上的结果。类型和设备可以一起指定：`x.to(dtype=torch.float32, device=\"cpu\")`。这不是把一行代码文件搬到别处。\n\n可选 CUDA 阅读示例：只有 `torch.cuda.is_available()` 为真，且相应运行环境可用时，才能考虑 `y = x.to(\"cuda\")`，再以 `y.to(\"cpu\")` 回到 CPU。跨设备需要数据传输，会消耗时间和设备内存；通常二元张量运算需匹配设备，不能仅创建一个 GPU 张量就默认所有其他对象自动搬过去。本章不要求执行 CUDA 示例，也没有声称本机测试过跨 CPU/GPU 转移。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-15": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-15 · torch.tensor\n\n已知数值内容时，从 Python 数值、规则列表等建立 Tensor：\n\n```python\nx = torch.tensor([[1, 2], [3, 4]], dtype=torch.float32, device=\"cpu\")\n```\n\n这里数据决定形状 `(2, 2)`，dtype 和 device 由参数决定。`torch.tensor` 复制传入数据；已有 Tensor 的复制、共享内存和梯度历史在后续深入讲解。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.tensor.html)\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-16": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-16 · torch.zeros\n\n没有现成数据、只知道形状和希望每个值为 0 时，使用 `torch.zeros((2, 3), dtype=torch.float32, device=\"cpu\")`。第一个参数是形状，不是准备存入的数据。空形状 `()` 创建一个值为 0 的标量，形状 `(0, 3)` 创建无元素的二维 Tensor。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.zeros.html)\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-17": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-17 · torch.ones\n\n`torch.ones((2, 3), dtype=torch.float32, device=\"cpu\")` 按形状创建全 1 Tensor。与 zeros 的区别是填充值，形状、类型、设备仍要各自明确。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.ones.html)\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-18": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-18 · torch.full\n\n`torch.full((2, 3), 7.5, dtype=torch.float32, device=\"cpu\")` 把所有位置设为 7.5。第一个参数是形状，第二个是填充值。非整数填充值转成整数类型会丢失信息，本章练习仅对适合目标类型的填充值设定验收。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.full.html)\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-19": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-19 · torch.arange\n\n```python\nx = torch.arange(1, 7, 2, dtype=torch.int64, device=\"cpu\")\n```\n\n从 1 开始，每次增加 2，到达或越过 7 前结束，所以值为 `[1, 3, 5]`。这个正步长例子包含起点、不包含终点。`torch.arange(4)` 的整数参数默认得到 int64；显式指定 float32 可以得到浮点表示的 0、1、2、3。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.arange.html)\n\n非整数步长受浮点舍入影响，不要把「数值约等于终点」当作保证终点是否包含的方式。负步长的终点规则要按递减方向理解，不能照抄正步长的不等式；本章练习限定步长为 1。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-20": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-20 · torch.linspace\n\n`torch.linspace(0, 1, steps=5, dtype=torch.float32, device=\"cpu\")` 指定的是点数，预期为 `[0, 0.25, 0.5, 0.75, 1]`。当点数至少为 2 时包含两端，间隔为 `(end - start) / (steps - 1)`；end 是终点，start 是起点，steps 是点数。[官方接口](https://docs.pytorch.org/docs/2.14/generated/torch.linspace.html)\n\n区别：arange 更适合按步长描述序列，linspace 更适合按起点、终点和点数描述采样。不要把 `steps=5` 理解为每次增加 5。`steps=1` 返回起点，`steps=0` 返回空张量；后续函数题限定 steps 至少为 2，避免端点目标不成立。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-21": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-21 · 随机张量创建\n\n`torch.rand((2, 3), dtype=torch.float32, device=\"cpu\")` 创建形状指定、值位于 `[0, 1)` 的均匀随机数；区间含 0 不含 1。`torch.randn` 创建标准正态分布的随机数，数值可为负且不限制在 0 到 1。这里只认识用途，分布概念会在概率章节细讲。[rand 接口](https://docs.pytorch.org/docs/2.14/generated/torch.rand.html)、[randn 接口](https://docs.pytorch.org/docs/2.14/generated/torch.randn.html)\n\n「随机」并不意味着没有规则，也不能用几次样本就断言分布正确。验收形状、类型、范围和指定种子的可复现性，不能要求所有环境永远生成教材截图里的六个数。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-22": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-22 · like 系列创建\n\n`torch.ones_like(x)` 创建与 x 形状、类型、设备相同的全 1 Tensor，x 原来的具体元素值不被复制。类似地有 `zeros_like`、`full_like`，后者还需要指定填充值。可以用 dtype 或 device 参数覆盖对应属性。[ones_like 接口](https://docs.pytorch.org/docs/2.14/generated/torch.ones_like.html)\n\n当 x 是 int64 时，ones_like(x) 也默认是整数。若业务需要浮点，必须明确覆盖类型，而不是因为「全 1」就以为它默认 float32。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-23": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-23 · 默认数据类型\n\n新进程的默认浮点类型通常初始化为 float32，可用 `torch.get_default_dtype()` 读取，程序也可调用 `torch.set_default_dtype` 修改它。默认浮点类型影响部分创建操作；它不意味着所有 Tensor 都是浮点。[官方说明](https://docs.pytorch.org/docs/2.14/generated/torch.get_default_dtype.html)\n\n例如整数列表 `torch.tensor([1, 2])` 通常推断为 int64，浮点列表 `[1.0, 2.0]` 按当前默认浮点类型创建；arange 的整数参数与浮点参数也有不同的类型推断。理解推断规则有助于排错，但练习不应依赖某个编辑器长期保留的全局配置。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-24": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-24 · 显式数据类型\n\n`torch.tensor([1, 2], dtype=torch.float32, device=\"cpu\")` 中，输入数值是整数写法，但结果类型被明确指定为 float32。shape、dtype、device 应作为独立要求验收，不能只看打印值。函数接口中接收 dtype 参数时，应使用调用者传入的类型，不把教材某次示例的 float32 写死。\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    },
+    "C04-g01-25": {
+      "chapterId": "C04-chapter-02",
+      "tutorial": "## 本节示例上下文\n\n```python\nimport torch\nx = torch.tensor([[1, 2, 3], [4, 5, 6]], device=\"cpu\")\n```\n\n外层列表包含两行，每行包含三个元素，所以形状为 `(2, 3)`，维数为 2。嵌套数据必须规则：不能一行两个数、另一行三个数却仍把它当作普通矩形矩阵。本章不涉及不规则张量。\n\n## 开始前\n\n应先会保存并运行 Python 文件，理解变量、数值、列表、元组、函数调用与关键字参数。本轮完整的 [Python 基础教程](#knowledge:C01-g01-01) 覆盖这些前置，可回看「容器与索引」「函数与作用域」「对象与类」。尚未学过时先运行完整框架，完成对应前置后再独立补全练习。不要把看懂演示误认为已经具备独立编码前置。\n\n`import torch` 把 PyTorch 的功能引入当前文件。`torch.tensor(...)` 表示调用它的 tensor 功能。`dtype=...` 这样带名称的参数称为关键字参数。`x.shape` 读取属性，`x.numel()` 调用方法；括号是否存在由接口决定。本章函数题的 `return` 表示把结果交给调用者，不能用 `print` 代替。\n\n运行环境需要已安装 PyTorch。请在环境菜单选择能成功运行 `import torch` 的 Python 解释器；本章只使用 CPU。\n\n\n\n\n\n\n\n\n\n\n\n### C04-g01-25 · 张量随机种子\n\n随机数通常由算法按内部状态产生。`torch.manual_seed(123)` 固定全局随机数生成器起点；顺序和调用次数也影响后续数值。连续调用 rand 得到的是序列的后续部分，不是每次自动回到同一组值。\n\n在独立练习里，可以使用局部生成器，不改其他代码的全局随机序列：\n\n```python\ngenerator = torch.Generator(device=\"cpu\")\ngenerator.manual_seed(123)\na = torch.rand((2, 3), generator=generator, dtype=torch.float32, device=\"cpu\")\n```\n\nGenerator 是管理随机状态的对象；manual_seed 给这一个生成器设置起点，rand 的 generator 参数选择使用谁的状态。重建生成器并设置同一种子，在同一环境用相同调用顺序才能重现这个例子。相同种子不保证跨版本、跨平台、跨 CPU/GPU 完全一致，也不保证完整训练天然确定性。[官方可复现性说明](https://docs.pytorch.org/docs/2.14/notes/randomness.html)\n\n\n\n\n\n## 复习小结\n\n- Tensor 是数值数组对象；单独数值 `()`、一维 `(n,)`、一行 `(1,n)` 的轴结构不同。\n- 轴从 0 编号；ndim 数轴，shape 记录每轴长度，numel 数元素。标量有 1 个元素，含零长度轴的张量没有元素。\n- dtype 决定数值表示，device 决定数据设备；都不能从 shape 推出。`.to` 返回所需转换结果，不承诺一定复制或无损。\n- 数据已知用 tensor；形状已知、值为常数用 zeros/ones/full；依据已有张量属性用 like。\n- arange 按步长；linspace 按点数且至少两点时含两端。随机数有分布与状态，种子不是跨环境一致的保证。\n- 默认类型可以改变；需要稳定接口时显式指定。浮点验收考虑误差，CPU 足够完成本章。"
+    }
+  },
+  "exercises": [
+    {
+      "id": "foundation:mvp:0:F01",
+      "lessonId": "C00-g01-01",
+      "relatedLessonIds": [
+        "C00-g01-01"
+      ],
+      "title": "F01 · 单选：文件里保存了什么？（8 分）",
+      "statement": "以下哪一项最准确？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "文件只能保存文字。"
+          },
+          {
+            "id": "B",
+            "text": "文件保存数据，文件名帮助辨认它。"
+          },
+          {
+            "id": "C",
+            "text": "改文件名就一定改了文件内容。"
+          },
+          {
+            "id": "D",
+            "text": "没有内容的文件不能存在。"
+          }
+        ],
+        "correct": [
+          "B"
+        ],
+        "explanation": "文件可保存多种数据；名字与内容分开，空文件也存在。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:0:F02",
+      "lessonId": "C00-g01-01",
+      "relatedLessonIds": [
+        "C00-g01-01",
+        "C00-g01-02"
+      ],
+      "title": "F02 · 多选：组织与保存（8 分）",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "不同文件夹中可以有同名文件。"
+          },
+          {
+            "id": "B",
+            "text": "编辑器里看到了新文字，足以证明磁盘文件已更新。"
+          },
+          {
+            "id": "C",
+            "text": "复制文件到另一文件夹后，可以修改副本并保留原件。"
+          },
+          {
+            "id": "D",
+            "text": "文件夹可以包含其他文件夹。"
+          }
+        ],
+        "correct": [
+          "A",
+          "C",
+          "D"
+        ],
+        "explanation": "保存状态需确认；复制后修改的是副本，两者路径不同。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:0:F03",
+      "lessonId": "C00-g01-03",
+      "relatedLessonIds": [
+        "C00-g01-03"
+      ],
+      "title": "F03 · 判断：改后缀就是转换（8 分）",
+      "statement": "“把存有普通文字的 `记录.txt` 重命名为 `记录.pdf`，就能保证得到有效 PDF。”判断正误。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "boolean",
+        "options": [
+          {
+            "id": "true",
+            "text": "正确"
+          },
+          {
+            "id": "false",
+            "text": "错误"
+          }
+        ],
+        "correct": [
+          "false"
+        ],
+        "explanation": "重命名改变名称，不按 PDF 规则生成内部数据。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:0:F04",
+      "lessonId": "C00-g01-04",
+      "relatedLessonIds": [
+        "C00-g01-04"
+      ],
+      "title": "F04 · 单选：文本与图片（8 分）",
+      "statement": "以下哪项正确？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "文本文件不以字节存储。"
+          },
+          {
+            "id": "B",
+            "text": "图片用记事本打开显示杂乱字符，说明图片一定损坏。"
+          },
+          {
+            "id": "C",
+            "text": "图片通常需要图像软件按相应格式解释，不能当普通文本阅读。"
+          },
+          {
+            "id": "D",
+            "text": "只要文档中有文字，内部就一定是纯文本格式。"
+          }
+        ],
+        "correct": [
+          "C"
+        ],
+        "explanation": "文本同样以字节存储；不能凭乱码判损坏。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:0:F05",
+      "lessonId": "C00-g01-05",
+      "relatedLessonIds": [
+        "C00-g01-05",
+        "C00-g01-06"
+      ],
+      "title": "F05 · 单选：从哪里找？（8 分）",
+      "statement": "目录结构如下，不考虑快捷方式：\n\n```text\nD:\\AI入门练习\\记录.txt\nD:\\AI入门练习\\notes\\记录.txt\n```\n\n从 `D:\\AI入门练习\\notes` 出发，哪个相对路径指向根目录的原件？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "`.\\记录.txt`"
+          },
+          {
+            "id": "B",
+            "text": "`..\\记录.txt`"
+          },
+          {
+            "id": "C",
+            "text": "`.\\notes\\记录.txt`"
+          },
+          {
+            "id": "D",
+            "text": "`D:\\AI入门练习\\记录.txt`（绝对路径）"
+          }
+        ],
+        "correct": [
+          "B"
+        ],
+        "explanation": ".. 先到父目录，再找原件；D 不是相对路径。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:0:F06",
+      "lessonId": "C00-g01-05",
+      "relatedLessonIds": [
+        "C00-g01-05",
+        "C00-g01-06",
+        "C00-g01-07"
+      ],
+      "title": "F06 · 简答：同一句路径为何读到不同内容？（20 分）",
+      "statement": "根目录 `记录.txt` 内容为“根目录”，notes 内副本内容为“副本”。PowerShell 先处于练习根目录，读取 `.\\记录.txt`；进入 notes 后，又读取 `.\\记录.txt`。\n\n解释两次各读到什么、为什么不同；给出在 notes 内读取原件的相对路径；再解释为什么不能仅凭程序文件位于 notes 就断定它启动后的当前工作目录也是 notes。允许口语化回答，不要求术语完全一致。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "short",
+        "options": [],
+        "correct": [],
+        "explanation": "先读到“根目录”，后读到“副本”；相对路径从当前工作目录出发。在 notes 用 ..\\记录.txt 读取原件。程序存放目录不保证是工作目录，应实际查看。",
+        "referenceAnswer": "先读到“根目录”，后读到“副本”；相对路径从当前工作目录出发。在 notes 用 ..\\记录.txt 读取原件。程序存放目录不保证是工作目录，应实际查看。",
+        "rubric": [
+          {
+            "id": "r1",
+            "criterion": "两次结果正确",
+            "points": 25
+          },
+          {
+            "id": "r2",
+            "criterion": "解释相对路径与起点变化",
+            "points": 25
+          },
+          {
+            "id": "r3",
+            "criterion": "给出父目录路径",
+            "points": 25
+          },
+          {
+            "id": "r4",
+            "criterion": "区分程序存放目录与工作目录，提出实际检查",
+            "points": 25
+          }
+        ],
+        "passScore": 75
+      }
+    },
+    {
+      "id": "foundation:mvp:0:F07",
+      "lessonId": "C00-g01-01",
+      "relatedLessonIds": [
+        "C00-g01-01",
+        "C00-g01-02",
+        "C00-g01-03",
+        "C00-g01-04"
+      ],
+      "title": "F07 · 工具任务：留下一份能重新打开的记录（20 分）",
+      "statement": "在你新建的专用练习目录完成：\n\n1. 建立 `记录.txt`，保存两行正文：“今天认识了文件。”“保存后重新打开，核对内容。”\n2. 建立 notes 文件夹，复制出同名文件，副本正文改成“这是 notes 中的副本。”；原件不变。\n3. 显示完整扩展名。对副本再复制一份为 `改名实验.pdf`，说明改名后能否保证是真 PDF。\n4. 把本章两份样例复制到 samples；用适合的软件分别读取文字和查看图像。\n\n提交证据：真实练习目录路径、包含完整扩展名的目录清单或截图、关闭后重新打开的原件和副本正文、样例文字和图像的观察说明。可以直接提交这些练习文件，并在 `证据.md` 中记录说明；无需暴露个人用户名或其他目录。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "toolTask": {
+        "rubric": "| 目标 | 分值 | 验收依据 |\n| --- | --- | --- |\n| 保存并重新读取 | 5 | 实际原件正文两行匹配，重新打开仍一致；行尾换行差异不扣分 |\n| 目录与副本独立 | 5 | notes 存在；副本正文正确且原件保留原内容 |\n| 扩展名与转换区别 | 5 | 提交的完整名字可见；解释副本改名不保证有效 PDF；可检查它仍为文本内容 |\n| 适合的读取方式 | 5 | samples 中两份文件存在，记录读到的样例文字和绿色图块；不会用文本编辑器重新保存图片 |\n\n总分 20，通过线 15。目录截图只能证明结构，不能替代文件内容核对；记录点击次数不作为评分项。UTF-8 可带或不带 BOM，内容一致即合格。若图片应用无法打开，需要先由教师检查样例有效性或查看器支持，不直接判学生不会。"
+      },
+      "verification": "self"
+    },
+    {
+      "id": "foundation:mvp:0:F08",
+      "lessonId": "C00-g01-05",
+      "relatedLessonIds": [
+        "C00-g01-05",
+        "C00-g01-06",
+        "C00-g01-07"
+      ],
+      "title": "F08 · 工具任务：让相对路径换一个起点（20 分）",
+      "statement": "使用教程已介绍的 PowerShell 命令，在自己的练习目录中完成三次读取：从根目录读 `.\\记录.txt`；切到 notes 后读 `.\\记录.txt`；仍在 notes 中读 `..\\记录.txt`。\n\n每次读取前记录 `Get-Location` 显示的真实位置，提交命令与输出。给出根目录原件的完整绝对路径，并说明绝对路径和相对路径各如何指向它。不要求把实际路径改成 D 盘，也不要求编写脚本。\n\n---",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "toolTask": {
+        "rubric": "| 目标 | 分值 | 验收依据 |\n| --- | --- | --- |\n| 起点证据 | 5 | 三次读取前位置记录分别为根目录、notes、notes |\n| 相对路径实际定位 | 5 | 输出依次为原件、副本、原件；内容以 F07 实际文件为准 |\n| 绝对路径 | 5 | 提供的完整路径含真实起点，定位到根目录原件，不要求固定盘符或用户名 |\n| 解释读取结果 | 5 | 能将起点、`.`、`..` 与各次结果对应；不混同浏览器目录与终端位置 |\n\n总分 20，通过线 15。目录不存在、扩展名多了一层、起点不正确时反馈具体目标及实际证据。例如“第三次目标为根目录原件，输出却是副本，请核对实际输入的路径”。PowerShell 自身报错保留原输出，不伪造成概念评分结论。"
+      },
+      "verification": "self"
+    },
+    {
+      "id": "foundation:mvp:1:PY-Q01",
+      "lessonId": "C01-g01-01",
+      "relatedLessonIds": [
+        "C01-g01-01",
+        "C01-g01-02",
+        "C01-g01-03",
+        "C01-g01-04",
+        "C01-g01-05",
+        "C01-g01-06",
+        "C01-g01-07",
+        "C01-g01-08",
+        "C01-g01-09",
+        "C01-g01-10"
+      ],
+      "title": "PY-Q01 单选：计算与类型",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "`a + b`"
+          },
+          {
+            "id": "B",
+            "text": "`a + str(b)`"
+          },
+          {
+            "id": "C",
+            "text": "`int(a) + b`"
+          },
+          {
+            "id": "D",
+            "text": "`a == b`"
+          }
+        ],
+        "correct": [
+          "C"
+        ],
+        "explanation": "A 类型不匹配，B 是文本 \"34\"，D 是 False。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:1:PY-Q02",
+      "lessonId": "C01-g01-11",
+      "relatedLessonIds": [
+        "C01-g01-11",
+        "C01-g01-12",
+        "C01-g01-13",
+        "C01-g01-14",
+        "C01-g01-15",
+        "C01-g01-16",
+        "C01-g01-17",
+        "C01-g01-18",
+        "C01-g01-19"
+      ],
+      "title": "PY-Q02 多选：位置与容器（选全才得分）",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "`x[-1]` 是 30。"
+          },
+          {
+            "id": "B",
+            "text": "`x[1:3]` 是 `[20, 30]`。"
+          },
+          {
+            "id": "C",
+            "text": "`x[3]` 是空列表。"
+          },
+          {
+            "id": "D",
+            "text": "`set([1, 1, 2])` 只有两个不同元素。"
+          }
+        ],
+        "correct": [
+          "A",
+          "B",
+          "D"
+        ],
+        "explanation": "单个索引 3 超界报错，不会返回空列表。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:1:PY-Q03",
+      "lessonId": "C01-g01-23",
+      "relatedLessonIds": [
+        "C01-g01-23",
+        "C01-g01-24",
+        "C01-g01-25",
+        "C01-g01-26",
+        "C01-g01-27",
+        "C01-g01-45",
+        "C01-g01-46"
+      ],
+      "title": "PY-Q03 单选：默认值",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "`[2]`"
+          },
+          {
+            "id": "B",
+            "text": "`[1, 2]`"
+          },
+          {
+            "id": "C",
+            "text": "`None`"
+          },
+          {
+            "id": "D",
+            "text": "一定报错"
+          }
+        ],
+        "correct": [
+          "B"
+        ],
+        "explanation": "默认列表在定义时创建一次；推荐 None 缺省并在函数内建立新列表。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:1:PY-Q04",
+      "lessonId": "C01-g01-28",
+      "relatedLessonIds": [
+        "C01-g01-28",
+        "C01-g01-29",
+        "C01-g01-30",
+        "C01-g01-31",
+        "C01-g01-32",
+        "C01-g01-33",
+        "C01-g01-34",
+        "C01-g01-35",
+        "C01-g01-36",
+        "C01-g01-37",
+        "C01-g01-38",
+        "C01-g01-48"
+      ],
+      "title": "PY-Q04 多选：文件和检查（选全才得分）",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "`open(path, \"w\")` 可能覆盖已有内容。"
+          },
+          {
+            "id": "B",
+            "text": "类型标注会自动拒绝所有错误输入。"
+          },
+          {
+            "id": "C",
+            "text": "CSV 字段可以包含逗号，宜使用 csv 模块。"
+          },
+          {
+            "id": "D",
+            "text": "所有验收失败都代表代码产生异常。"
+          }
+        ],
+        "correct": [
+          "A",
+          "C"
+        ],
+        "explanation": "标注不自动执行校验；结果错误也可能没有异常。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:1:PY-S01",
+      "lessonId": "C01-g01-26",
+      "relatedLessonIds": [
+        "C01-g01-26",
+        "C01-g01-36",
+        "C01-g01-37",
+        "C01-g01-38",
+        "C01-g01-47",
+        "C01-g01-49"
+      ],
+      "title": "PY-S01 简答：定位空列表错误",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "short",
+        "options": [],
+        "correct": [],
+        "explanation": "空列表长度为 0 导致除零。可约定返回 None，或抛 ValueError 拒绝空输入；应明确接口。删除 print 不改变出错计算。",
+        "referenceAnswer": "空列表长度为 0 导致除零。可约定返回 None，或抛 ValueError 拒绝空输入；应明确接口。删除 print 不改变出错计算。",
+        "rubric": [
+          {
+            "id": "r1",
+            "criterion": "解释空列表除零",
+            "points": 30
+          },
+          {
+            "id": "r2",
+            "criterion": "给出明确缺省结果契约",
+            "points": 20
+          },
+          {
+            "id": "r3",
+            "criterion": "给出拒绝输入契约",
+            "points": 20
+          },
+          {
+            "id": "r4",
+            "criterion": "解释 print 与函数计算的区别",
+            "points": 30
+          }
+        ],
+        "passScore": 80
+      }
+    },
+    {
+      "id": "foundation:mvp:1:PY-S02",
+      "lessonId": "C01-g01-15",
+      "relatedLessonIds": [
+        "C01-g01-15",
+        "C01-g01-39",
+        "C01-g01-40",
+        "C01-g01-41",
+        "C01-g01-42",
+        "C01-g01-43",
+        "C01-g01-44",
+        "C01-g01-45",
+        "C01-g01-46"
+      ],
+      "title": "PY-S02 简答：共享与类",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "short",
+        "options": [],
+        "correct": [],
+        "explanation": "每个实例在 __init__ 创建自己的列表。b=a 共享外层对象；浅复制产生外层但共享内层。可用 deepcopy 隔离嵌套修改，注意成本与适用范围。",
+        "referenceAnswer": "每个实例在 __init__ 创建自己的列表。b=a 共享外层对象；浅复制产生外层但共享内层。可用 deepcopy 隔离嵌套修改，注意成本与适用范围。",
+        "rubric": [
+          {
+            "id": "r1",
+            "criterion": "实例独立列表",
+            "points": 30
+          },
+          {
+            "id": "r2",
+            "criterion": "赋值共享外层",
+            "points": 20
+          },
+          {
+            "id": "r3",
+            "criterion": "浅复制仍共享内层",
+            "points": 20
+          },
+          {
+            "id": "r4",
+            "criterion": "深复制与边界",
+            "points": 30
+          }
+        ],
+        "passScore": 80
+      }
+    },
+    {
+      "id": "foundation:mvp:1:PY-C01",
+      "lessonId": "C01-g01-01",
+      "relatedLessonIds": [
+        "C01-g01-01",
+        "C01-g01-02",
+        "C01-g01-03",
+        "C01-g01-04",
+        "C01-g01-05",
+        "C01-g01-06",
+        "C01-g01-07",
+        "C01-g01-08",
+        "C01-g01-09",
+        "C01-g01-10",
+        "C01-g01-11",
+        "C01-g01-15",
+        "C01-g01-16",
+        "C01-g01-17",
+        "C01-g01-18",
+        "C01-g01-19",
+        "C01-g01-20",
+        "C01-g01-21",
+        "C01-g01-22",
+        "C01-g01-23",
+        "C01-g01-24",
+        "C01-g01-25",
+        "C01-g01-26",
+        "C01-g01-47",
+        "C01-g01-49"
+      ],
+      "title": "PY-C01 编码：筛选并统计记录",
+      "statement": "\n\n",
+      "requirements": [],
+      "starter": "def summarize_nonnegative(values, threshold=0):\n    # TODO: 返回筛选列表、个数和总和；保持输入不变。\n    raise NotImplementedError(\"请完成筛选统计\")\n",
+      "tests": "import math\nfrom solution import summarize_nonnegative\n\n\ndef require(ok, target, expected, actual):\n    if not ok:\n        raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\n\n\nfor values, threshold, kept in [([], 0, []), ([-2, -1], 0, []),\n                               ([-1, 0, 2.5, 2.5], 0, [0, 2.5, 2.5]),\n                               ([-3, -2, 0], -2, [-2, 0]),\n                               ([2, 1, 3], 2, [2, 3])]:\n    before = values.copy()\n    result = summarize_nonnegative(values, threshold)\n    require(isinstance(result, dict), \"返回字典\", \"dict\", type(result).__name__)\n    require(result.get(\"values\") == kept, \"筛选条件和顺序\", kept, result.get(\"values\"))\n    require(type(result.get(\"count\")) is int and result[\"count\"] == len(kept),\n            \"整数数量\", len(kept), result.get(\"count\"))\n    total = result.get(\"total\")\n    require(type(total) in (int, float) and math.isclose(total, sum(kept), abs_tol=1e-10),\n            \"总和\", sum(kept), total)\n    require(values == before, \"保持输入不变\", before, values)\nrequire(summarize_nonnegative([0, -1])[\"values\"] == [0], \"默认阈值\", [0], \"结果错误\")\nprint(\"通过：筛选、顺序、计数、总和、默认值、边界和输入保护\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:1:PY-C02",
+      "lessonId": "C01-g01-12",
+      "relatedLessonIds": [
+        "C01-g01-12",
+        "C01-g01-13",
+        "C01-g01-14",
+        "C01-g01-15",
+        "C01-g01-23",
+        "C01-g01-24",
+        "C01-g01-25",
+        "C01-g01-26",
+        "C01-g01-27",
+        "C01-g01-39",
+        "C01-g01-40",
+        "C01-g01-41",
+        "C01-g01-42",
+        "C01-g01-43",
+        "C01-g01-44",
+        "C01-g01-45",
+        "C01-g01-47"
+      ],
+      "title": "PY-C02 编码：独立实验记录",
+      "statement": "\n\n",
+      "requirements": [],
+      "starter": "class Experiment:\n    def __init__(self, name):\n        # TODO: 初始化独立的实验状态。\n        raise NotImplementedError(\"请完成初始化\")\n\n    def add(self, score):\n        # TODO: 加入记录。\n        raise NotImplementedError(\"请完成 add\")\n\n    def summary(self):\n        # TODO: 返回名称、数量和均值。\n        raise NotImplementedError(\"请完成 summary\")\n",
+      "tests": "import math\nfrom solution import Experiment\n\n\ndef require(ok, target, expected, actual):\n    if not ok:\n        raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\n\n\na = Experiment(\"实验 A\")\nb = Experiment(\"实验 B\")\nrequire(a.summary() == (\"实验 A\", 0, None), \"空记录\", (\"实验 A\", 0, None), a.summary())\nrequire(a.add(0.1) is None, \"add 无返回值\", None, \"非 None\")\na.add(0.3)\nresult = a.summary()\nrequire(isinstance(result, tuple) and len(result) == 3, \"摘要元组\", \"三元素元组\", result)\nrequire(result[:2] == (\"实验 A\", 2), \"名称和计数\", (\"实验 A\", 2), result[:2])\nrequire(type(result[2]) in (int, float) and math.isclose(result[2], 0.2, abs_tol=1e-10),\n        \"均值\", 0.2, result[2])\nrequire(b.summary() == (\"实验 B\", 0, None), \"实例独立\", (\"实验 B\", 0, None), b.summary())\nb.add(-2)\nrequire(b.summary() == (\"实验 B\", 1, -2), \"单条负值记录\", (\"实验 B\", 1, -2), b.summary())\nrequire(a.summary() == result, \"另一个实例不受影响\", result, a.summary())\nprint(\"通过：初始化、加入记录、返回接口、空值、均值和实例独立\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:1:PY-C03",
+      "lessonId": "C01-g01-13",
+      "relatedLessonIds": [
+        "C01-g01-13",
+        "C01-g01-19",
+        "C01-g01-23",
+        "C01-g01-24",
+        "C01-g01-25",
+        "C01-g01-26",
+        "C01-g01-27",
+        "C01-g01-28",
+        "C01-g01-29",
+        "C01-g01-30",
+        "C01-g01-31",
+        "C01-g01-32",
+        "C01-g01-33",
+        "C01-g01-34",
+        "C01-g01-35",
+        "C01-g01-36",
+        "C01-g01-37",
+        "C01-g01-38",
+        "C01-g01-47",
+        "C01-g01-48",
+        "C01-g01-49"
+      ],
+      "title": "PY-C03 编码：CSV 转实验摘要",
+      "statement": "\n\n",
+      "requirements": [],
+      "starter": "import csv\nimport json\n\n\ndef summarize_csv(input_path, output_path):\n    # TODO: 读取 CSV，返回摘要并写入 UTF-8 JSON。\n    raise NotImplementedError(\"请完成 CSV 摘要\")\n",
+      "tests": "import csv\nimport json\nimport math\nimport tempfile\nfrom pathlib import Path\nfrom solution import summarize_csv\n\n\ndef require(ok, target, expected, actual):\n    if not ok:\n        raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\n\n\nwith tempfile.TemporaryDirectory() as directory:\n    root = Path(directory)\n    source, destination = root / \"in.csv\", root / \"out.json\"\n    for rows in [[], [(\"中文,A\", \"0.1\"), (\"实验 B\", \"0.3\")], [(\"唯一\", \"-2\")]]:\n        with source.open(\"w\", encoding=\"utf-8\", newline=\"\") as file:\n            writer = csv.writer(file)\n            writer.writerow([\"name\", \"score\"])\n            writer.writerows(rows)\n        before = source.read_bytes()\n        result = summarize_csv(source, destination)\n        require(isinstance(result, dict), \"返回摘要字典\", \"dict\", result)\n        require(type(result.get(\"count\")) is int and result[\"count\"] == len(rows),\n                \"数量\", len(rows), result.get(\"count\"))\n        require(result.get(\"names\") == [row[0] for row in rows],\n                \"中文、含逗号名称和顺序\", [row[0] for row in rows], result.get(\"names\"))\n        expected_mean = sum(float(row[1]) for row in rows) / len(rows) if rows else None\n        actual_mean = result.get(\"mean\")\n        require(actual_mean is None if not rows else\n                type(actual_mean) in (int, float) and math.isclose(actual_mean, expected_mean, abs_tol=1e-10),\n                \"空记录或均值\", expected_mean, actual_mean)\n        require(destination.is_file(), \"写入 JSON 文件\", True, destination.is_file())\n        restored = json.loads(destination.read_text(encoding=\"utf-8\"))\n        require(restored == result, \"返回值和文件一致\", result, restored)\n        require(source.read_bytes() == before, \"不修改输入文件\", before, source.read_bytes())\n    source.write_text(\"name,score\\nA,abc\\n\", encoding=\"utf-8\")\n    try:\n        summarize_csv(source, destination)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(\"未完成：非法数值必须抛出 ValueError\")\n    try:\n        summarize_csv(root / \"missing-input.csv\", destination)\n    except FileNotFoundError:\n        pass\n    else:\n        raise AssertionError(\"未完成：缺失输入文件应保留 FileNotFoundError\")\n    source.write_text(\"name,score\\nA,0.5\\n\", encoding=\"utf-8\")\n    try:\n        summarize_csv(source, root / \"missing-parent\" / \"out.json\")\n    except FileNotFoundError:\n        pass\n    else:\n        raise AssertionError(\"未完成：缺失输出父目录应保留 FileNotFoundError\")\nprint(\"通过：CSV 解析、中文和逗号、类型转换、空记录、均值、JSON 持久化及非法值\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:1:PY-C04",
+      "lessonId": "C01-g01-13",
+      "relatedLessonIds": [
+        "C01-g01-13",
+        "C01-g01-15",
+        "C01-g01-23",
+        "C01-g01-24",
+        "C01-g01-25",
+        "C01-g01-26",
+        "C01-g01-27",
+        "C01-g01-45",
+        "C01-g01-46",
+        "C01-g01-47",
+        "C01-g01-48",
+        "C01-g01-49"
+      ],
+      "title": "PY-C04 编码：复制配置再更新",
+      "statement": "\n\n运行：在对应题目目录补全并保存 solution.py，再执行 `python check.py`。check 负责验收，不需要把它的检查步骤再实现一遍。函数自身抛出异常时，终端保留错误位置。\n\n",
+      "requirements": [],
+      "starter": "import copy\n\n\ndef updated_config(config, new_name):\n    # TODO: 返回修改名称后的独立配置。\n    raise NotImplementedError(\"请完成配置更新\")\n",
+      "tests": "import copy\nfrom solution import updated_config\n\n\ndef require(ok, target, expected, actual):\n    if not ok:\n        raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\n\n\nfor original in [{}, {\"name\": \"old\", \"layers\": [2, 3], \"note\": None},\n                 {\"name\": \"old\", \"nested\": {\"values\": [[1], [2]], \"enabled\": True}}]:\n    before = copy.deepcopy(original)\n    result = updated_config(original, \"新实验\")\n    expected = copy.deepcopy(before)\n    expected[\"name\"] = \"新实验\"\n    require(result == expected, \"仅更新顶层名称\", expected, result)\n    require(original == before, \"原配置保持不变\", before, original)\n    require(result is not original, \"独立外层对象\", False, result is original)\n    if \"layers\" in result:\n        result[\"layers\"].append(9)\n    if \"nested\" in result:\n        result[\"nested\"][\"values\"][0].append(9)\n        result[\"nested\"][\"enabled\"] = False\n    require(original == before, \"内部修改不影响原配置\", before, original)\nprint(\"通过：名称更新、空配置、保留内容和深层独立\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:2:M01",
+      "lessonId": "C02-g01-01",
+      "relatedLessonIds": [
+        "C02-g01-01"
+      ],
+      "title": "M01 单选：带符号数的大小",
+      "statement": "−2、−5、0 从小到大排列是？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "−5、−2、0"
+          },
+          {
+            "id": "B",
+            "text": "0、−2、−5"
+          },
+          {
+            "id": "C",
+            "text": "−2、−5、0"
+          }
+        ],
+        "correct": [
+          "A"
+        ],
+        "explanation": "数轴越向右数越大。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M02",
+      "lessonId": "C02-g01-02",
+      "relatedLessonIds": [
+        "C02-g01-02"
+      ],
+      "title": "M02 判断：分数相加",
+      "statement": "1/2 + 1/3 = 2/5。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "boolean",
+        "options": [
+          {
+            "id": "true",
+            "text": "正确"
+          },
+          {
+            "id": "false",
+            "text": "错误"
+          }
+        ],
+        "correct": [
+          "false"
+        ],
+        "explanation": "通分后为 5/6。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M03",
+      "lessonId": "C02-g01-03",
+      "relatedLessonIds": [
+        "C02-g01-03"
+      ],
+      "title": "M03 多选：数值表示",
+      "statement": "哪些说法正确？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "浮点数可以近似表示某些小数。"
+          },
+          {
+            "id": "B",
+            "text": "Decimal 一切运算都精确。"
+          },
+          {
+            "id": "C",
+            "text": "Fraction(1,3) 可以精确表示三分之一。"
+          },
+          {
+            "id": "D",
+            "text": "所有计算结果都应该用 == 判断。"
+          }
+        ],
+        "correct": [
+          "A",
+          "C"
+        ],
+        "explanation": "不同表示各有精度条件。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M04",
+      "lessonId": "C02-g01-04",
+      "relatedLessonIds": [
+        "C02-g01-04"
+      ],
+      "title": "M04 单选：比例分配",
+      "statement": "总量 20 按 2:3 分成两份，第一份是？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "8"
+          },
+          {
+            "id": "B",
+            "text": "20×2/3"
+          },
+          {
+            "id": "C",
+            "text": "12"
+          }
+        ],
+        "correct": [
+          "A"
+        ],
+        "explanation": "第一份占 2/(2+3)。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M05",
+      "lessonId": "C02-g01-05",
+      "relatedLessonIds": [
+        "C02-g01-05"
+      ],
+      "title": "M05 单选：增长率",
+      "statement": "100 增至 120 的增长率是？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "20%"
+          },
+          {
+            "id": "B",
+            "text": "120%"
+          },
+          {
+            "id": "C",
+            "text": "0.2%"
+          }
+        ],
+        "correct": [
+          "A"
+        ],
+        "explanation": "相对旧值增长 20/100。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M06",
+      "lessonId": "C02-g01-06",
+      "relatedLessonIds": [
+        "C02-g01-06"
+      ],
+      "title": "M06 判断：绝对值",
+      "statement": "误差 −4 与 +4 的绝对值相同，但方向信息不同。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "boolean",
+        "options": [
+          {
+            "id": "true",
+            "text": "正确"
+          },
+          {
+            "id": "false",
+            "text": "错误"
+          }
+        ],
+        "correct": [
+          "true"
+        ],
+        "explanation": "绝对值保留大小，去掉方向。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M07",
+      "lessonId": "C02-g01-07",
+      "relatedLessonIds": [
+        "C02-g01-07"
+      ],
+      "title": "M07 单选：乘方顺序",
+      "statement": "Python 的 (-2) ** 2 与 -2 ** 2 分别是？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "4、−4"
+          },
+          {
+            "id": "B",
+            "text": "4、4"
+          },
+          {
+            "id": "C",
+            "text": "−4、−4"
+          }
+        ],
+        "correct": [
+          "A"
+        ],
+        "explanation": "幂优先于一元负号。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M08",
+      "lessonId": "C02-g01-08",
+      "relatedLessonIds": [
+        "C02-g01-08"
+      ],
+      "title": "M08 多选：平方根",
+      "statement": "哪些说法正确？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "√9 = 3。"
+          },
+          {
+            "id": "B",
+            "text": "y²=9 的实数解只有 3。"
+          },
+          {
+            "id": "C",
+            "text": "本章 math.sqrt 的实数输入需要非负。"
+          },
+          {
+            "id": "D",
+            "text": "√2 的浮点表示是近似值。"
+          }
+        ],
+        "correct": [
+          "A",
+          "C",
+          "D"
+        ],
+        "explanation": "平方根符号取非负根，方程可有两个解。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M09",
+      "lessonId": "C02-g01-09",
+      "relatedLessonIds": [
+        "C02-g01-09"
+      ],
+      "title": "M09 单选：指数",
+      "statement": "math.exp(0) 是？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "0"
+          },
+          {
+            "id": "B",
+            "text": "1"
+          },
+          {
+            "id": "C",
+            "text": "e"
+          }
+        ],
+        "correct": [
+          "B"
+        ],
+        "explanation": "e⁰ = 1。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M10 简答：对数与条件",
+      "lessonId": "C02-g01-10",
+      "relatedLessonIds": [
+        "C02-g01-10"
+      ],
+      "title": "M10 简答：对数与条件",
+      "statement": "解释 log₂(8)=3，并说明实数 log_b(x) 对 x 与 b 的约束。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "short",
+        "options": [],
+        "correct": [],
+        "explanation": "2³=8。实数 log_b(x) 要求 x>0、b>0 且 b≠1。",
+        "referenceAnswer": "2³=8。实数 log_b(x) 要求 x>0、b>0 且 b≠1。",
+        "rubric": [
+          {
+            "id": "r1",
+            "criterion": "说明 2³=8",
+            "points": 40
+          },
+          {
+            "id": "r2",
+            "criterion": "说明 x>0",
+            "points": 30
+          },
+          {
+            "id": "r3",
+            "criterion": "说明 b>0 且 b≠1",
+            "points": 30
+          }
+        ],
+        "passScore": 60
+      }
+    },
+    {
+      "id": "foundation:mvp:2:M11",
+      "lessonId": "C02-g01-04",
+      "relatedLessonIds": [
+        "C02-g01-04",
+        "C02-g01-05"
+      ],
+      "title": "M11：按约定分配与计算变化（04—05）",
+      "statement": "补全 `split_total(total, left, right)`，按非负权重分配非负 total，返回二元组（第一份,第二份）。任一参数负数或权重总和为0时抛 ValueError；total为0且权重有效时两份都是0。\n\n补全 `growth_rate(old, new)`，返回 `(new-old)/old`，返回的是比例而不是百分数字符串。约定 old>0，否则抛ValueError；new允许任意有限实数。\n\n前置：第二章变量、类型、函数、条件判断、import。数值任务只验收题面明确的有限实数，且使用中间计算和最终结果不会浮点溢出的适中数值；极端大数、极小数、NaN（非数值）和无限值不在范围内。M13 的 decimal_sum 是明确例外：它接收十进制文本。其他数值接口不要求处理字符串或错误的输入类型。",
+      "requirements": [],
+      "starter": "def split_total(total, left, right):\n    # TODO: 按非负权重分配，检查题面约定\n    raise NotImplementedError()\n\n\ndef growth_rate(old, new):\n    # TODO: 返回变化比例\n    raise NotImplementedError()\n",
+      "tests": "import math\nfrom solution import split_total, growth_rate\n\n\ndef raises(expected, function, *args):\n    try:\n        function(*args)\n    except expected:\n        return\n    raise AssertionError(f\"应抛出 {expected.__name__}，输入={args}\")\n\n\nfor total, left, right, expected in [(20, 2, 3, (8, 12)), (7, 1, 1, (3.5, 3.5)), (0, 1, 3, (0, 0)), (8, 0, 2, (0, 8))]:\n    result = split_total(total, left, right)\n    assert isinstance(result, tuple) and len(result) == 2, f\"目标：返回二元组；实际={result!r}\"\n    for actual, target in zip(result, expected):\n        assert math.isclose(actual, target, rel_tol=1e-9, abs_tol=1e-9), f\"分配目标={expected}，实际={result}\"\nfor args in [(-1, 1, 1), (1, -1, 2), (1, 1, -1), (1, 0, 0)]:\n    raises(ValueError, split_total, *args)\nfor old, new, expected in [(100, 120, .2), (120, 100, -1/6), (10, 10, 0), (10, -5, -1.5)]:\n    result = growth_rate(old, new)\n    assert math.isclose(result, expected, rel_tol=1e-9, abs_tol=1e-9), f\"增长比例应为{expected}，实际={result}\"\nfor old in [0, -1]:\n    raises(ValueError, growth_rate, old, 10)\nprint(\"M11：分配、增长比例及无效输入检查通过\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:2:M12",
+      "lessonId": "C02-g01-01",
+      "relatedLessonIds": [
+        "C02-g01-01",
+        "C02-g01-06",
+        "C02-g01-07"
+      ],
+      "title": "M12：带符号计算（01、06—07）",
+      "statement": "补全 `signed_update(balance, delta)`，返回 balance+delta；`absolute_error(prediction, actual)` 返回差值的绝对值；`integer_power(base, exponent)` 返回乘方结果。exponent是整数，零底数且负指数抛ZeroDivisionError；本题采用Python的0次幂约定，包括0**0返回1。\n\n前置：第二章变量、类型、函数、条件判断、import。数值任务只验收题面明确的有限实数，且使用中间计算和最终结果不会浮点溢出的适中数值；极端大数、极小数、NaN（非数值）和无限值不在范围内。M13 的 decimal_sum 是明确例外：它接收十进制文本。其他数值接口不要求处理字符串或错误的输入类型。",
+      "requirements": [],
+      "starter": "def signed_update(balance, delta):\n    # TODO: 计算余额变化\n    raise NotImplementedError()\n\n\ndef absolute_error(prediction, actual):\n    # TODO: 返回绝对误差\n    raise NotImplementedError()\n\n\ndef integer_power(base, exponent):\n    # TODO: 按题面约定乘方\n    raise NotImplementedError()\n",
+      "tests": "import math\nfrom solution import signed_update, absolute_error, integer_power\n\nfor balance, delta in [(100, 30), (10, -20), (0, 0), (-5, 2), (0.1, 0.2)]:\n    actual = signed_update(balance, delta)\n    assert math.isclose(actual, balance + delta, rel_tol=1e-9, abs_tol=1e-9), f\"余额目标={balance + delta}，实际={actual}\"\nfor prediction, target in [(8, 10), (10, 8), (-2, 3), (1, 1), (0.3, 0.1)]:\n    actual = absolute_error(prediction, target)\n    assert math.isclose(actual, abs(prediction - target), rel_tol=1e-9, abs_tol=1e-9), f\"绝对误差应为{abs(prediction-target)}，实际={actual}\"\nfor base, exponent in [(2, 3), (-2, 2), (-2, 3), (2, -2), (4, 0), (0, 0), (0, 3)]:\n    actual = integer_power(base, exponent)\n    assert math.isclose(actual, base ** exponent, rel_tol=1e-9, abs_tol=1e-9), f\"幂目标={base ** exponent}，实际={actual}\"\ntry:\n    integer_power(0, -1)\nexcept ZeroDivisionError:\n    pass\nelse:\n    raise AssertionError(\"零底数负指数应抛ZeroDivisionError\")\nprint(\"M12：符号、绝对误差和乘方检查通过\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:2:M13",
+      "lessonId": "C02-g01-02",
+      "relatedLessonIds": [
+        "C02-g01-02",
+        "C02-g01-03",
+        "C02-g01-08",
+        "C02-g01-09",
+        "C02-g01-10"
+      ],
+      "title": "M13：选择合适的库工具（02—03、08—10）",
+      "statement": "补全 `fraction_sum(a,b,c,d)` 返回 Fraction 类型的 a/b+c/d，四个输入是整数，分母为0抛ZeroDivisionError。\n\n补全 `decimal_sum(a,b)`，两个输入是合法十进制文本，返回 Decimal 类型相加结果。补全 `real_functions(x)`，对0<x≤100返回三元组 `(sqrt(x), exp(x), log(x))`，其中log为自然对数；不满足范围抛ValueError。无需安装第三方库。\n\n各题文件在 `exercises/M11`、`M12`、`M13`。独立 check 调用 solution，验证正常与边界输入；出错保留原始 traceback。浮点数采用1e−9相对与绝对容差。本章验收不要求固定API实现，返回类型与题面指定例外。\n\n前置：第二章变量、类型、函数、条件判断、import。数值任务只验收题面明确的有限实数，且使用中间计算和最终结果不会浮点溢出的适中数值；极端大数、极小数、NaN（非数值）和无限值不在范围内。M13 的 decimal_sum 是明确例外：它接收十进制文本。其他数值接口不要求处理字符串或错误的输入类型。",
+      "requirements": [],
+      "starter": "from fractions import Fraction\nfrom decimal import Decimal\nimport math\n\n\ndef fraction_sum(a, b, c, d):\n    # TODO: 返回Fraction\n    raise NotImplementedError()\n\n\ndef decimal_sum(a, b):\n    # TODO: 从文本创建并返回Decimal\n    raise NotImplementedError()\n\n\ndef real_functions(x):\n    # TODO: 检查0<x<=100，返回根、自然指数、自然对数\n    raise NotImplementedError()\n",
+      "tests": "from fractions import Fraction\nfrom decimal import Decimal\nimport math\nfrom solution import fraction_sum, decimal_sum, real_functions\n\nfor a, b, c, d in [(1, 2, 1, 3), (2, 4, -1, 2), (0, 3, 2, 5)]:\n    actual = fraction_sum(a, b, c, d)\n    assert isinstance(actual, Fraction), f\"应返回Fraction，实际类型={type(actual)}\"\n    expected = Fraction(a, b) + Fraction(c, d)\n    assert actual == expected, f\"分数目标={expected}，实际={actual}\"\nfor args in [(1, 0, 1, 2), (1, 2, 1, 0)]:\n    try:\n        fraction_sum(*args)\n    except ZeroDivisionError:\n        pass\n    else:\n        raise AssertionError(f\"零分母应抛ZeroDivisionError：{args}\")\nfor a, b in [(\"0.1\", \"0.2\"), (\"-2.5\", \"1.25\"), (\"0\", \"0\")]:\n    actual = decimal_sum(a, b)\n    assert isinstance(actual, Decimal), f\"应返回Decimal，实际类型={type(actual)}\"\n    assert actual == Decimal(a) + Decimal(b), f\"十进制求和不正确：{a}, {b}，实际={actual}\"\nfor x in [.25, 1, 3, 100]:\n    actual = real_functions(x)\n    assert isinstance(actual, tuple) and len(actual) == 3, f\"应返回三元组，实际={actual}\"\n    for name, result, expected in zip((\"平方根\", \"自然指数\", \"自然对数\"), actual, (math.sqrt(x), math.exp(x), math.log(x))):\n        assert math.isclose(result, expected, rel_tol=1e-9, abs_tol=1e-9), f\"{name}目标={expected}，实际={result}\"\nfor x in [-1, 0, 101]:\n    try:\n        real_functions(x)\n    except ValueError:\n        pass\n    else:\n        raise AssertionError(f\"越界值{x}应抛ValueError\")\nprint(\"M13：分数、十进制与实数函数检查通过\")\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:3:Q01",
+      "lessonId": "C04-g01-02",
+      "relatedLessonIds": [
+        "C04-g01-02",
+        "C04-g01-03",
+        "C04-g01-04",
+        "C04-g01-05",
+        "C04-g01-06",
+        "C04-g01-07",
+        "C04-g01-08",
+        "C04-g01-09"
+      ],
+      "title": "Q01 · 单选：数组维数与元素数",
+      "statement": "普通张量 x 的 shape 为 `(2, 3, 4)`，哪项正确？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "ndim=24，numel=3"
+          },
+          {
+            "id": "B",
+            "text": "ndim=3，numel=24"
+          },
+          {
+            "id": "C",
+            "text": "ndim=4，numel=9"
+          },
+          {
+            "id": "D",
+            "text": "ndim=2，numel=12"
+          }
+        ],
+        "correct": [
+          "B"
+        ],
+        "explanation": "有三条轴，元素数为 2×3×4=24。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:3:Q02",
+      "lessonId": "C04-g01-02",
+      "relatedLessonIds": [
+        "C04-g01-02",
+        "C04-g01-03",
+        "C04-g01-04",
+        "C04-g01-05",
+        "C04-g01-06",
+        "C04-g01-07",
+        "C04-g01-08",
+        "C04-g01-09"
+      ],
+      "title": "Q02 · 多选：标量、向量和空张量",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "shape () 的 Tensor 维数为 0，但元素数为 1。"
+          },
+          {
+            "id": "B",
+            "text": "shape (3,) 与 (1,3) 的轴结构完全相同。"
+          },
+          {
+            "id": "C",
+            "text": "shape (0,3) 的维数为 2，但元素数为 0。"
+          },
+          {
+            "id": "D",
+            "text": "轴 0 总是代表样本。"
+          }
+        ],
+        "correct": [
+          "A",
+          "C"
+        ],
+        "explanation": "标量没有轴但有值；零长度轴使元素数为零；轴语义由应用约定。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:3:Q03",
+      "lessonId": "C04-g01-15",
+      "relatedLessonIds": [
+        "C04-g01-15",
+        "C04-g01-16",
+        "C04-g01-17",
+        "C04-g01-18"
+      ],
+      "title": "Q03 · 单选：按数据还是按形状",
+      "statement": "忽略类型推断，仅考虑组织方式。`torch.tensor([2, 3], device=\"cpu\")` 与 `torch.ones((2, 3), device=\"cpu\")` 的 shape 分别是？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "都是 (2,3)"
+          },
+          {
+            "id": "B",
+            "text": "(2,) 与 (2,3)"
+          },
+          {
+            "id": "C",
+            "text": "(2,3) 与 (2,)"
+          },
+          {
+            "id": "D",
+            "text": "都是 (2,)"
+          }
+        ],
+        "correct": [
+          "B"
+        ],
+        "explanation": "tensor 的输入是数据，ones 的参数是形状。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:3:Q04",
+      "lessonId": "C04-g01-10",
+      "relatedLessonIds": [
+        "C04-g01-10",
+        "C04-g01-11",
+        "C04-g01-12",
+        "C04-g01-23",
+        "C04-g01-24"
+      ],
+      "title": "Q04 · 多选：类型与默认值",
+      "statement": "",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "multiple",
+        "options": [
+          {
+            "id": "A",
+            "text": "整数列表显式指定 float32，可以得到浮点张量。"
+          },
+          {
+            "id": "B",
+            "text": "默认浮点类型一经启动便不能改变。"
+          },
+          {
+            "id": "C",
+            "text": "打印结果相似，就说明 dtype 相同。"
+          },
+          {
+            "id": "D",
+            "text": "float32 丢失的信息不保证转为 float64 后恢复。"
+          }
+        ],
+        "correct": [
+          "A",
+          "D"
+        ],
+        "explanation": "显式类型可覆盖推断；默认类型可改；扩展精度不保证找回丢失信息。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:3:Q05",
+      "lessonId": "C04-g01-19",
+      "relatedLessonIds": [
+        "C04-g01-19",
+        "C04-g01-20"
+      ],
+      "title": "Q05 · 单选：两种序列",
+      "statement": "`torch.arange(0, 4, 1, device=\"cpu\")` 与 `torch.linspace(0, 4, steps=3, device=\"cpu\")` 的预期数值分别为？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "single",
+        "options": [
+          {
+            "id": "A",
+            "text": "[0,1,2,3] 与 [0,2,4]"
+          },
+          {
+            "id": "B",
+            "text": "[0,1,2,3,4] 与 [0,3]"
+          },
+          {
+            "id": "C",
+            "text": "[0,2,4] 与 [0,1,2]"
+          },
+          {
+            "id": "D",
+            "text": "两者相同"
+          }
+        ],
+        "correct": [
+          "A"
+        ],
+        "explanation": "arange 按步长排除终点，linspace 按点数包含两端。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:3:Q06",
+      "lessonId": "C04-g01-21",
+      "relatedLessonIds": [
+        "C04-g01-21",
+        "C04-g01-25"
+      ],
+      "title": "Q06 · 判断：随机种子",
+      "statement": "「相同随机种子保证不同 PyTorch 版本、CPU 和 GPU 永远给出完全相同的随机张量与训练结果。」正确还是错误？",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "boolean",
+        "options": [
+          {
+            "id": "true",
+            "text": "正确"
+          },
+          {
+            "id": "false",
+            "text": "错误"
+          }
+        ],
+        "correct": [
+          "false"
+        ],
+        "explanation": "种子需结合生成器、调用顺序和环境；跨版本、平台和 CPU/GPU 不保证一致。",
+        "referenceAnswer": "",
+        "rubric": [],
+        "passScore": 100
+      }
+    },
+    {
+      "id": "foundation:mvp:3:Q07",
+      "lessonId": "C04-g01-01",
+      "relatedLessonIds": [
+        "C04-g01-01",
+        "C04-g01-05",
+        "C04-g01-08",
+        "C04-g01-10",
+        "C04-g01-12",
+        "C04-g01-13",
+        "C04-g01-14",
+        "C04-g01-22"
+      ],
+      "title": "Q07 · 简答：解释对象与属性",
+      "statement": "同事说：「Tensor 与 ndarray 都是数组，所以肯定是同一类型；只要 shape 相同就能证明 dtype 和 device 相同；ones_like(x) 也会复制 x 的数值；把 x 转到 GPU 可以省略设备检查。」请指出问题，并补充说明轴的业务含义由谁决定、浮点验收为何需要允许误差，以及没有 GPU 时如何学习本章。",
+      "requirements": [],
+      "starter": "",
+      "tests": "",
+      "hints": [],
+      "observations": [],
+      "mode": "blank",
+      "source": "builtin",
+      "createdAt": 0,
+      "quiz": {
+        "kind": "short",
+        "options": [],
+        "correct": [],
+        "explanation": "Tensor 与 ndarray 是不同类型。shape、dtype、device 不能互推；ones_like 借用属性但填入 1。设备移动需要可用环境；CPU 足够。浮点验收按容差比较，轴语义由数据约定。",
+        "referenceAnswer": "Tensor 与 ndarray 是不同类型。shape、dtype、device 不能互推；ones_like 借用属性但填入 1。设备移动需要可用环境；CPU 足够。浮点验收按容差比较，轴语义由数据约定。",
+        "rubric": [
+          {
+            "id": "r1",
+            "criterion": "区分类型",
+            "points": 15
+          },
+          {
+            "id": "r2",
+            "criterion": "属性独立性",
+            "points": 20
+          },
+          {
+            "id": "r3",
+            "criterion": "like 行为",
+            "points": 15
+          },
+          {
+            "id": "r4",
+            "criterion": "设备前置与 CPU 路线",
+            "points": 20
+          },
+          {
+            "id": "r5",
+            "criterion": "精度与容差",
+            "points": 20
+          },
+          {
+            "id": "r6",
+            "criterion": "轴的业务含义",
+            "points": 10
+          }
+        ],
+        "passScore": 70
+      }
+    },
+    {
+      "id": "foundation:mvp:3:T01",
+      "lessonId": "C04-g01-02",
+      "relatedLessonIds": [
+        "C04-g01-02",
+        "C04-g01-03",
+        "C04-g01-04",
+        "C04-g01-05",
+        "C04-g01-06",
+        "C04-g01-07",
+        "C04-g01-08",
+        "C04-g01-09",
+        "C04-g01-10",
+        "C04-g01-11",
+        "C04-g01-15",
+        "C04-g01-24"
+      ],
+      "title": "T01 · 创建并描述数据",
+      "statement": "补全 `tensor_info(data)`。data 是一个整数/有限浮点数、规则嵌套列表或空列表；不含 bool、不规则列表、NaN 或无穷大。数据规模很小，可精确转换或在规定误差内表示。\n\n返回字典：\n\n- `tensor`：数据对应的 CPU、float32 Tensor；形状由输入结构决定。\n- `shape`：上述 Tensor 形状的普通 tuple。\n- `ndim`：整数轴数。\n- `numel`：整数元素总数。\n\n保留输入数据，不限定输入是 `(2, 3)`。验收包括标量、空列表、一维、二维、三维正常数据。\n\n前置：Python 函数、字典与元组。只使用 CPU，环境需安装 PyTorch。",
+      "requirements": [],
+      "starter": "import torch\n\ndef tensor_info(data):\n    # TODO: 返回题面指定的字典\n    raise NotImplementedError(\"TODO\")\n",
+      "tests": "import torch\n\nfailures = []\ndef expect(ok, goal, expected, actual):\n    if not ok:\n        failures.append(goal)\n        print(f\"未完成目标：{goal}；预期={expected!r}；实际={actual!r}\")\n    return ok\n\ndef tensor_result(x, shape, dtype, expected, goal):\n    if not expect(isinstance(x, torch.Tensor), goal + \"返回 Tensor\", \"torch.Tensor\", type(x).__name__):\n        return\n    good_shape = expect(tuple(x.shape) == shape, goal + \"形状\", shape, tuple(x.shape))\n    good_dtype = expect(x.dtype == dtype, goal + \"类型\", str(dtype), str(x.dtype))\n    good_device = expect(x.device.type == \"cpu\", goal + \"设备\", \"cpu\", str(x.device))\n    if good_shape and good_dtype and good_device:\n        if dtype in (torch.float32, torch.float64):\n            match = torch.allclose(x, expected, rtol=1e-6, atol=1e-7)\n        else:\n            match = torch.equal(x, expected)\n        expect(match, goal + \"元素值\", expected.tolist(), x.tolist())\n\ndef finish():\n    if failures:\n        raise SystemExit(1)\n    print(\"全部目标通过\")\n\nfrom solution import tensor_info\nimport copy\n\nfor data in [3, -0.25, [], [1, 2, 3], [[1, 2], [3, 4]], [[[-1, 0, 2]]]]:\n    before = copy.deepcopy(data)\n    expected = torch.tensor(data, dtype=torch.float32, device=\"cpu\")\n    result = tensor_info(data)\n    label = f\"输入 {data!r}：\"\n    if expect(isinstance(result, dict), label + \"返回字典\", \"dict\", type(result).__name__):\n        tensor_result(result.get(\"tensor\"), tuple(expected.shape), torch.float32, expected, label)\n        expect(result.get(\"shape\") == tuple(expected.shape) and isinstance(result.get(\"shape\"), tuple),\n               label + \"元组 shape\", tuple(expected.shape), result.get(\"shape\"))\n        expect(type(result.get(\"ndim\")) is int and result.get(\"ndim\") == expected.ndim,\n               label + \"整数 ndim\", expected.ndim, result.get(\"ndim\"))\n        expect(type(result.get(\"numel\")) is int and result.get(\"numel\") == expected.numel(),\n               label + \"整数 numel\", expected.numel(), result.get(\"numel\"))\n    expect(data == before, label + \"不修改输入数据\", before, data)\nfinish()\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:3:T02",
+      "lessonId": "C04-g01-13",
+      "relatedLessonIds": [
+        "C04-g01-13",
+        "C04-g01-16",
+        "C04-g01-17",
+        "C04-g01-18",
+        "C04-g01-23",
+        "C04-g01-24"
+      ],
+      "title": "T02 · 按请求创建常量",
+      "statement": "补全 `make_constants(shape, value, dtype)`，返回 `(全0张量, 全1张量, 全value张量)`。三个 Tensor 都在 CPU，形状为 shape，类型为传入的 dtype。\n\nshape 为长度最多 3 的非负整数元组，允许 `()` 或含 0 的形状，元素总数不超过 100。dtype 是 float32、float64 或 int64；value 是有限数值，int64 情况为范围内整数。必须处理不同形状、填充值、类型，不依赖进程的默认浮点类型；不要求检查本题未承诺的非法输入。\n\n前置：Python 函数、字典与元组。只使用 CPU，环境需安装 PyTorch。",
+      "requirements": [],
+      "starter": "import torch\n\ndef make_constants(shape, value, dtype):\n    # TODO: 返回 (全0, 全1, 全value) 三个 CPU Tensor\n    raise NotImplementedError(\"TODO\")\n",
+      "tests": "import torch\n\nfailures = []\ndef expect(ok, goal, expected, actual):\n    if not ok:\n        failures.append(goal)\n        print(f\"未完成目标：{goal}；预期={expected!r}；实际={actual!r}\")\n    return ok\n\ndef tensor_result(x, shape, dtype, expected, goal):\n    if not expect(isinstance(x, torch.Tensor), goal + \"返回 Tensor\", \"torch.Tensor\", type(x).__name__):\n        return\n    good_shape = expect(tuple(x.shape) == shape, goal + \"形状\", shape, tuple(x.shape))\n    good_dtype = expect(x.dtype == dtype, goal + \"类型\", str(dtype), str(x.dtype))\n    good_device = expect(x.device.type == \"cpu\", goal + \"设备\", \"cpu\", str(x.device))\n    if good_shape and good_dtype and good_device:\n        if dtype in (torch.float32, torch.float64):\n            match = torch.allclose(x, expected, rtol=1e-6, atol=1e-7)\n        else:\n            match = torch.equal(x, expected)\n        expect(match, goal + \"元素值\", expected.tolist(), x.tolist())\n\ndef finish():\n    if failures:\n        raise SystemExit(1)\n    print(\"全部目标通过\")\n\nfrom solution import make_constants\n\noriginal_default = torch.get_default_dtype()\ntry:\n    torch.set_default_dtype(torch.float64)\n    for shape, value, dtype in [((2, 3), 2.5, torch.float32), ((), -3, torch.int64),\n                                ((0, 3), 7, torch.float64), ((1, 2, 1), -4, torch.float32)]:\n        result = make_constants(shape, value, dtype)\n        label = f\"shape={shape}, value={value}, dtype={dtype}：\"\n        if expect(isinstance(result, tuple) and len(result) == 3, label + \"返回三元组\", \"三个 Tensor 的 tuple\", type(result).__name__):\n            for actual, fill in zip(result, (0, 1, value)):\n                expected = torch.full(shape, fill, dtype=dtype, device=\"cpu\")\n                tensor_result(actual, shape, dtype, expected, label + f\"填充 {fill}：\")\nfinally:\n    torch.set_default_dtype(original_default)\nfinish()\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:3:T03",
+      "lessonId": "C04-g01-19",
+      "relatedLessonIds": [
+        "C04-g01-19",
+        "C04-g01-20",
+        "C04-g01-21",
+        "C04-g01-24",
+        "C04-g01-25"
+      ],
+      "title": "T03 · 构造采样序列与随机输入",
+      "statement": "补全 `make_samples(start, stop, count, seed, shape)`，按顺序返回三个 CPU、float32 Tensor：\n\n1. 从 start 开始，步长 1，到 stop 前结束的一维序列。\n2. 从 start 到 stop，包含两端、共有 count 个点的等距一维序列。\n3. 按 shape 创建 `[0,1)` 的均匀随机张量，使用 CPU 局部 Generator，将其种子设为 seed 后进行一次 rand 采样；不得修改全局 CPU 随机状态。\n\nstart、stop 为 -100 至 100 的整数，stop 不小于 start；count 为 2 至 100；seed 为 0 至 9999 的整数。shape 与 T02 相同。start=stop 时，第一项为空，第二项包含 count 个相等值。相同输入在同一环境重复调用应有相同第三项；不要求跨设备或跨版本匹配任何固定教材数值。\n\n局部 Generator 已在教程说明；该任务为了确定性验收指定一种采样契约，不限制前两项的等价实现。\n\n前置：Python 函数、字典与元组。只使用 CPU，环境需安装 PyTorch。",
+      "requirements": [],
+      "starter": "import torch\n\ndef make_samples(start, stop, count, seed, shape):\n    # TODO: 返回 (步长1序列, 等距count点序列, 局部种子均匀随机张量)\n    raise NotImplementedError(\"TODO\")\n",
+      "tests": "import torch\n\nfailures = []\ndef expect(ok, goal, expected, actual):\n    if not ok:\n        failures.append(goal)\n        print(f\"未完成目标：{goal}；预期={expected!r}；实际={actual!r}\")\n    return ok\n\ndef tensor_result(x, shape, dtype, expected, goal):\n    if not expect(isinstance(x, torch.Tensor), goal + \"返回 Tensor\", \"torch.Tensor\", type(x).__name__):\n        return\n    good_shape = expect(tuple(x.shape) == shape, goal + \"形状\", shape, tuple(x.shape))\n    good_dtype = expect(x.dtype == dtype, goal + \"类型\", str(dtype), str(x.dtype))\n    good_device = expect(x.device.type == \"cpu\", goal + \"设备\", \"cpu\", str(x.device))\n    if good_shape and good_dtype and good_device:\n        if dtype in (torch.float32, torch.float64):\n            match = torch.allclose(x, expected, rtol=1e-6, atol=1e-7)\n        else:\n            match = torch.equal(x, expected)\n        expect(match, goal + \"元素值\", expected.tolist(), x.tolist())\n\ndef finish():\n    if failures:\n        raise SystemExit(1)\n    print(\"全部目标通过\")\n\nfrom solution import make_samples\n\nfor start, stop, count, seed, shape in [(0, 4, 5, 123, (2, 3)), (-3, 2, 3, 7, (1,)),\n                                       (2, 2, 2, 123, (0, 3)), (1, 3, 2, 0, ()),\n                                       (0, 1, 6, 15, (2, 2))]:\n    state = torch.random.get_rng_state().clone()\n    result = make_samples(start, stop, count, seed, shape)\n    expect(torch.equal(state, torch.random.get_rng_state()), \"不改变全局 CPU 随机状态\", \"原状态不变\", \"相同\" if torch.equal(state, torch.random.get_rng_state()) else \"已变化\")\n    label = f\"输入 {(start, stop, count, seed, shape)!r}：\"\n    if expect(isinstance(result, tuple) and len(result) == 3, label + \"返回三元组\", \"tuple 长度 3\", type(result).__name__):\n        expected_range = torch.arange(start, stop, dtype=torch.float32, device=\"cpu\")\n        expected_line = torch.linspace(start, stop, steps=count, dtype=torch.float32, device=\"cpu\")\n        generator = torch.Generator(device=\"cpu\").manual_seed(seed)\n        expected_random = torch.rand(shape, generator=generator, dtype=torch.float32, device=\"cpu\")\n        tensor_result(result[0], tuple(expected_range.shape), torch.float32, expected_range, label + \"arange：\")\n        tensor_result(result[1], (count,), torch.float32, expected_line, label + \"linspace：\")\n        tensor_result(result[2], shape, torch.float32, expected_random, label + \"种子采样：\")\n        if isinstance(result[2], torch.Tensor):\n            expect(bool(((result[2] >= 0) & (result[2] < 1)).all()), label + \"随机值范围\", \"[0,1)\", result[2].tolist())\n        again = make_samples(start, stop, count, seed, shape)\n        if isinstance(again, tuple) and len(again) == 3 and isinstance(again[2], torch.Tensor) and isinstance(result[2], torch.Tensor):\n            expect(torch.equal(result[2], again[2]), label + \"同输入重复调用\", result[2].tolist(), again[2].tolist())\nfinish()\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    },
+    {
+      "id": "foundation:mvp:3:T04",
+      "lessonId": "C04-g01-10",
+      "relatedLessonIds": [
+        "C04-g01-10",
+        "C04-g01-11",
+        "C04-g01-12",
+        "C04-g01-13",
+        "C04-g01-14",
+        "C04-g01-22",
+        "C04-g01-24"
+      ],
+      "title": "T04 · 借用属性与转换类型",
+      "statement": "补全 `like_and_convert(x, dtype)`，返回 `(a, b)`：a 与输入 x 有相同 shape、dtype、device，且全为 1；b 保持 x 的形状和数值，类型为传入的 dtype、设备为 CPU。x 是 CPU Tensor，源类型为 int64/float32/float64，目标为 float32 或 float64，值有限且量级小；允许标量和空输入。\n\n不修改 x 的值、形状、类型或设备。不强制 b 与 x 是两个不同对象，因为同类型同设备转换可能返回原对象。值按 `rtol=1e-6, atol=1e-7` 对照目标类型表示；不能声称任意 float64 到 float32 都能无损。CUDA 移动只做概念题，本题不要求 GPU。\n\n前置：Python 函数、字典与元组。只使用 CPU，环境需安装 PyTorch。",
+      "requirements": [],
+      "starter": "import torch\n\ndef like_and_convert(x, dtype):\n    # TODO: 返回 (保留输入属性的全1张量, CPU上的类型转换结果)\n    raise NotImplementedError(\"TODO\")\n",
+      "tests": "import torch\n\nfailures = []\ndef expect(ok, goal, expected, actual):\n    if not ok:\n        failures.append(goal)\n        print(f\"未完成目标：{goal}；预期={expected!r}；实际={actual!r}\")\n    return ok\n\ndef tensor_result(x, shape, dtype, expected, goal):\n    if not expect(isinstance(x, torch.Tensor), goal + \"返回 Tensor\", \"torch.Tensor\", type(x).__name__):\n        return\n    good_shape = expect(tuple(x.shape) == shape, goal + \"形状\", shape, tuple(x.shape))\n    good_dtype = expect(x.dtype == dtype, goal + \"类型\", str(dtype), str(x.dtype))\n    good_device = expect(x.device.type == \"cpu\", goal + \"设备\", \"cpu\", str(x.device))\n    if good_shape and good_dtype and good_device:\n        if dtype in (torch.float32, torch.float64):\n            match = torch.allclose(x, expected, rtol=1e-6, atol=1e-7)\n        else:\n            match = torch.equal(x, expected)\n        expect(match, goal + \"元素值\", expected.tolist(), x.tolist())\n\ndef finish():\n    if failures:\n        raise SystemExit(1)\n    print(\"全部目标通过\")\n\nfrom solution import like_and_convert\n\nfor data, source_dtype, target_dtype in [([1, 2, 3], torch.int64, torch.float32),\n                                        ([[1.5, -2.25]], torch.float64, torch.float32),\n                                        ([], torch.int64, torch.float64), (3, torch.float32, torch.float64),\n                                        ([0.5, -1.0], torch.float32, torch.float32)]:\n    x = torch.tensor(data, dtype=source_dtype, device=\"cpu\")\n    before = x.clone()\n    result = like_and_convert(x, target_dtype)\n    label = f\"输入 dtype={source_dtype}, shape={tuple(x.shape)}：\"\n    if expect(isinstance(result, tuple) and len(result) == 2, label + \"返回二元组\", \"tuple 长度2\", type(result).__name__):\n        tensor_result(result[0], tuple(x.shape), source_dtype, torch.ones_like(before), label + \"like：\")\n        tensor_result(result[1], tuple(x.shape), target_dtype, before.to(dtype=target_dtype, device=\"cpu\"), label + \"转换：\")\n    expect(x.dtype == source_dtype and tuple(x.shape) == tuple(before.shape) and torch.equal(x, before),\n           label + \"保留输入值与属性\", \"输入不变\", \"相同\" if torch.equal(x, before) and x.dtype == source_dtype else \"已变化\")\nfinish()\n",
+      "hints": [],
+      "observations": [],
+      "mode": "fill",
+      "source": "builtin",
+      "createdAt": 0,
+      "tier": "function",
+      "verification": "auto"
+    }
+  ]
+}

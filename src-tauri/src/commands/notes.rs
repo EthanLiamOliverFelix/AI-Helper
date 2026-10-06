@@ -579,10 +579,11 @@ pub async fn get_or_create_problem_note(
         target = folder.join(format!("{} ({}).md", base, suffix));
         suffix += 1;
     }
-    let content = format!(
-        "# {} · {}\n\n> {} · {}\n\n## 思路\n\n## 易错点\n\n## 技巧与总结\n",
-        problem_id, title, platform, problem_id
-    );
+    let content = if platform == "research" {
+        format!("# {}\n\n> 科研学习 · {}\n\n## 概念与理解\n\n## 示例与实验\n\n## 易错点\n\n## 练习复盘\n\n## 参考资料\n", title, problem_id)
+    } else {
+        format!("# {} · {}\n\n> {} · {}\n\n## 思路\n\n## 易错点\n\n## 技巧与总结\n", problem_id, title, platform, problem_id)
+    };
     std::fs::write(&target, content).map_err(|error| format!("创建题目笔记失败: {}", error))?;
     index.insert(key, relative_string(&root, &target)?);
     save_index(&root, &index)?;

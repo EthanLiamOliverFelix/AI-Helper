@@ -1,26 +1,27 @@
 <script setup lang="ts">
 import { defineAsyncComponent } from 'vue'
 import { useWorkbenchStore } from '../stores/workbenchStore'
-import ProblemList from '../components/ProblemList.vue'
-import RunnerSidebar from './RunnerSidebar.vue'
+import { useSettingsStore } from '../stores/settingsStore'
 import '@vscode/codicons/dist/codicon.css'
+const PaperNavigator=defineAsyncComponent(()=>import('../components/PaperNavigator.vue'))
 const ResourceExplorer = defineAsyncComponent(() => import('../components/ResourceExplorer.vue'))
+const ResearchNavigator = defineAsyncComponent(() => import('../components/ResearchNavigator.vue'))
 const workbench = useWorkbenchStore()
-const titles = { problems: '题库与题单', files: '资源管理器', learning: '技能树与 VP', ai: 'AI 辅助', runner: '运行工具', notes: '算法笔记' }
+const settings = useSettingsStore()
+const titles = { problems: '题库与题单', files: '资源管理器', learning: '学习计划 · 题单与项目', practice: '学习计划 · 题单与项目', ai: 'AI 导师', notes: '科研笔记', papers:'论文阅读' }
 </script>
 <template>
-  <aside class="primary-sidebar">
-    <header v-if="workbench.activity !== 'runner' && workbench.activity !== 'files'"><strong>{{ titles[workbench.activity] }}</strong><button title="收起侧边栏" @click="workbench.toggleSidebar">×</button></header>
-    <div class="primary-sidebar__content">
-      <ProblemList v-show="workbench.activity === 'problems'" :show-files="false" />
-      <ResourceExplorer v-if="workbench.activity === 'files'" />
-      <RunnerSidebar v-else-if="workbench.activity === 'runner'" />
-      <div v-else-if="workbench.activity !== 'problems'" class="activity-summary">
-        <i class="codicon" :class="workbench.activity === 'learning' ? 'codicon-type-hierarchy' : workbench.activity === 'ai' ? 'codicon-sparkle' : 'codicon-notebook'" />
+  <aside class="primary-sidebar" data-zoom-region="sidebar">
+    <header v-if="workbench.activity !== 'files'"><strong>{{ titles[workbench.activity] }}</strong><button title="收起侧边栏" @click="workbench.toggleSidebar">×</button></header>
+    <div class="primary-sidebar__content" :style="{ zoom: settings.regionZoom.sidebar }">
+      <ResourceExplorer v-if="workbench.activity === 'files' || workbench.activity === 'problems'" />
+      <PaperNavigator v-else-if="workbench.activity === 'papers'" />
+      <ResearchNavigator v-else-if="workbench.activity === 'learning' || workbench.activity === 'practice'" :practice="true" />
+      <div v-else class="activity-summary">
+        <i class="codicon" :class="workbench.activity === 'ai' ? 'codicon-sparkle' : 'codicon-book'" />
         <strong>{{ titles[workbench.activity] }}</strong>
         <p>完整功能已在编辑器标签中打开，可与代码并排使用。</p>
-        <button v-if="workbench.activity === 'learning'" @click="workbench.openLearning">打开技能树</button>
-        <button v-else-if="workbench.activity === 'ai'" @click="workbench.openAi">打开 AI 辅助</button>
+        <button v-if="workbench.activity === 'ai'" @click="workbench.openAi">打开 AI 辅助</button>
         <button v-else @click="workbench.openNotes">打开笔记本</button>
       </div>
     </div>

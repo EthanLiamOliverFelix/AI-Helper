@@ -35,6 +35,7 @@ lerna-debug.log*
 /solutions/
 /notes/
 /translations/
+/papers/
 /diagnostics/
 /state/
 /.backups/

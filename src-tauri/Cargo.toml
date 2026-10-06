@@ -1,10 +1,10 @@
 [package]
-name = "my-acm-helper"
+name = "ai-helper"
 version = "19.0.0"
-description = "A local-first ACM problem-solving desktop workspace"
+description = "A local-first AI research learning desktop workspace"
 authors = ["EthanLiamOliverFelix"]
 license = "MIT"
-repository = "https://github.com/EthanLiamOliverFelix/ACM-Helper"
+repository = "https://github.com/EthanLiamOliverFelix/AI-Helper"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -13,7 +13,7 @@ edition = "2021"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "my_acm_helper_lib"
+name = "ai_helper_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
@@ -38,7 +38,7 @@ image = { version = "0.25", default-features = false, features = ["png"] }
 pdf-extract = "0.7"
 trash = "5.2.9"
 portable-pty = "0.9.0"
-zip = { version = "0.6.6", default-features = false }
+zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

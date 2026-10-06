@@ -1,21 +1,25 @@
 <script setup lang="ts">
 import { useWorkbenchStore, type ActivityId } from '../stores/workbenchStore'
+import { openResearchPractice } from './researchLayout'
+import { useLearningPlanStore } from '../stores/learningPlanStore'
+import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
+const workspace = useResearchWorkspaceStore()
+function openPractice() { useLearningPlanStore().manager=null; workspace.selectedPracticeNodeId = ''; openResearchPractice(workbench) }
 import '@vscode/codicons/dist/codicon.css'
 
 const workbench = useWorkbenchStore()
 const items: Array<{ id: ActivityId; icon: string; label: string }> = [
-  { id: 'problems', icon: 'codicon-library', label: '题库与题单' },
   { id: 'files', icon: 'codicon-files', label: '资源管理器' },
-  { id: 'learning', icon: 'codicon-type-hierarchy', label: '技能树与 VP' },
+  { id: 'practice', icon: 'codicon-type-hierarchy', label: '学习计划 · 题单与知识树' },
+  { id: 'papers', icon: 'codicon-file-pdf', label: '论文阅读' },
   { id: 'ai', icon: 'codicon-sparkle', label: 'AI 辅助' },
-  { id: 'runner', icon: 'codicon-run-all', label: '评测、提交与调试' },
-  { id: 'notes', icon: 'codicon-notebook', label: '算法笔记' },
+  { id: 'notes', icon: 'codicon-book', label: '科研笔记' },
 ]
 </script>
 
 <template>
   <nav class="activity-bar" aria-label="工作台活动栏">
-    <button v-for="item in items" :key="item.id" :class="{ active: workbench.activity === item.id && workbench.sidebarVisible, action: ['learning', 'ai', 'notes'].includes(item.id) }" :title="item.label" :aria-label="item.label" :aria-current="workbench.activity === item.id && workbench.sidebarVisible ? 'page' : undefined" @click="workbench.setActivity(item.id)"><i class="codicon" :class="item.icon" /></button>
+    <button v-for="item in items" :key="item.id" :class="{ active: workbench.activity === item.id && workbench.sidebarVisible, action: ['learning', 'practice', 'papers', 'ai', 'notes'].includes(item.id) }" :title="item.label" :aria-label="item.label" :aria-current="workbench.activity === item.id && workbench.sidebarVisible ? 'page' : undefined" @click="item.id === 'practice' ? openPractice() : workbench.setActivity(item.id)"><i class="codicon" :class="item.icon" /></button>
     <div class="activity-bar__spacer" />
     <button title="显示或隐藏侧边栏" aria-label="显示或隐藏侧边栏" @click="workbench.toggleSidebar"><i class="codicon codicon-layout-sidebar-left" /></button>
   </nav>

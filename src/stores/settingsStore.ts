@@ -1,15 +1,16 @@
 import { computed, reactive, ref, watch } from 'vue'
-import { defineStore } from 'pinia'
+import { acceptHMRUpdate, defineStore } from 'pinia'
 import type { Language } from '../types'
 import { normalizeOutputLineLimit } from '../utils/outputLimit'
 import { getDataCenterValue, saveDataCenterValue } from '../dataCenter'
 import { applyResolvedTheme, normalizeThemeMode, resolveThemeMode, type ThemeMode } from '../theme'
-import { normalizeAppZoom } from '../appZoom'
+import { normalizeRegionZoom, type ZoomRegion } from '../appZoom'
 
 export interface ToolchainPaths {
   cppCompiler: string
   cppDebugger: string
   pythonInterpreter: string
+  condaExecutable: string
   javaCompiler: string
   javaRuntime: string
   javaDebugger: string
@@ -35,6 +36,7 @@ export const useSettingsStore = defineStore('settings', () => {
     toolchainPaths?: Partial<ToolchainPaths>
     theme?: ThemeMode
     zoomLevel?: number
+    regionZoom?: Partial<Record<ZoomRegion, number>>
   }>('settings', {})
 
   const codeTemplates = reactive<Record<Language, string>>({
@@ -45,7 +47,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const outputLineLimit = ref(normalizeOutputLineLimit(saved.outputLineLimit))
   const formatOnSave = ref(saved.formatOnSave ?? false)
   const theme = ref<ThemeMode>(normalizeThemeMode(saved.theme))
-  const zoomLevel = ref(normalizeAppZoom(saved.zoomLevel))
+  const zoomLevel = ref(1)
+  const regionZoom = reactive(normalizeRegionZoom(saved.regionZoom, saved.zoomLevel ?? 1))
   const systemPrefersDark = ref(typeof window === 'undefined' || !window.matchMedia
     ? true
     : window.matchMedia('(prefers-color-scheme: dark)').matches)
@@ -68,6 +71,7 @@ export const useSettingsStore = defineStore('settings', () => {
     cppCompiler: saved.toolchainPaths?.cppCompiler ?? '',
     cppDebugger: saved.toolchainPaths?.cppDebugger ?? '',
     pythonInterpreter: saved.toolchainPaths?.pythonInterpreter ?? '',
+    condaExecutable: saved.toolchainPaths?.condaExecutable ?? '',
     javaCompiler: saved.toolchainPaths?.javaCompiler ?? '',
     javaRuntime: saved.toolchainPaths?.javaRuntime ?? '',
     javaDebugger: saved.toolchainPaths?.javaDebugger ?? '',
@@ -88,6 +92,7 @@ export const useSettingsStore = defineStore('settings', () => {
       toolchainPaths,
       theme: theme.value,
       zoomLevel: zoomLevel.value,
+      regionZoom,
     })
   }
 
@@ -102,6 +107,7 @@ export const useSettingsStore = defineStore('settings', () => {
     formatOnSave,
     theme,
     zoomLevel,
+    regionZoom,
     resolvedTheme,
     cppStandard,
     luoguCppLanguageId,
@@ -112,3 +118,5 @@ export const useSettingsStore = defineStore('settings', () => {
     resetTemplate,
   }
 })
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useSettingsStore, import.meta.hot))

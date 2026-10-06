@@ -1,0 +1,85 @@
+{
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "cases": [
+    {
+      "question": "M11",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "M11：分配、增长比例及无效输入检查通过\n",
+      "stderr": ""
+    },
+    {
+      "question": "M11",
+      "label": "TODO raises NotImplementedError",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-qslf4zhc\\check.py\", line 14, in <module>\n    result = split_total(total, left, right)\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-qslf4zhc\\solution.py\", line 3, in split_total\n    raise NotImplementedError()\nNotImplementedError\n"
+    },
+    {
+      "question": "M12",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "M12：符号、绝对误差和乘方检查通过\n",
+      "stderr": ""
+    },
+    {
+      "question": "M12",
+      "label": "TODO raises NotImplementedError",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-_filhetd\\check.py\", line 5, in <module>\n    actual = signed_update(balance, delta)\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-_filhetd\\solution.py\", line 3, in signed_update\n    raise NotImplementedError()\nNotImplementedError\n"
+    },
+    {
+      "question": "M13",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "M13：分数、十进制与实数函数检查通过\n",
+      "stderr": ""
+    },
+    {
+      "question": "M13",
+      "label": "TODO raises NotImplementedError",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-2fkramkm\\check.py\", line 7, in <module>\n    actual = fraction_sum(a, b, c, d)\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-2fkramkm\\solution.py\", line 8, in fraction_sum\n    raise NotImplementedError()\nNotImplementedError\n"
+    },
+    {
+      "question": "M11",
+      "label": "incorrect percent scale",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-rux7atjf\\check.py\", line 22, in <module>\n    assert math.isclose(result, expected, rel_tol=1e-9, abs_tol=1e-9), f\"增长比例应为{expected}，实际={result}\"\n           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 增长比例应为0.2，实际=20.0\n"
+    },
+    {
+      "question": "M12",
+      "label": "signed error instead of absolute",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-g6e3zb_d\\check.py\", line 9, in <module>\n    assert math.isclose(actual, abs(prediction - target), rel_tol=1e-9, abs_tol=1e-9), f\"绝对误差应为{abs(prediction-target)}，实际={actual}\"\n           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 绝对误差应为2，实际=-2\n"
+    },
+    {
+      "question": "M13",
+      "label": "float instead of Fraction",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-98j3ccnz\\check.py\", line 8, in <module>\n    assert isinstance(actual, Fraction), f\"应返回Fraction，实际类型={type(actual)}\"\n           ~~~~~~~~~~^^^^^^^^^^^^^^^^^^\nAssertionError: 应返回Fraction，实际类型=<class 'float'>\n"
+    },
+    {
+      "question": "M13",
+      "label": "wrong logarithm base",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\03-基础运算\\validation\\audit-oyekh1qs\\check.py\", line 26, in <module>\n    assert math.isclose(result, expected, rel_tol=1e-9, abs_tol=1e-9), f\"{name}目标={expected}，实际={result}\"\n           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 自然对数目标=-1.3862943611198906，实际=-0.6020599913279624\n"
+    }
+  ]
+}

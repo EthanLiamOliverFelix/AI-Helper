@@ -1,4 +1,8 @@
-# ACM Helper
+# AI Helper
+
+当前仓库正在从 ACM Helper 迁移为本地 AI 科研学习工作台。首版只开放 **PyTorch：Tensor 基础**模块，其他方向以标题占位；支持 Python 解释器选择、Conda 环境发现和终端初始化。使用方式与当前边界见 [科研学习首版](docs/科研学习首版.md)。
+
+下文保留原项目功能说明，供迁移和历史能力参考；它们不代表当前科研首版全部开放。
 
 ACM Helper 是一个面向算法竞赛与日常刷题的本地优先桌面工作台，使用 Vue 3、
 Monaco Editor、Rust 与 Tauri 2 开发。

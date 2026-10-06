@@ -75,8 +75,8 @@ fn extract_model_ids(body: &Value) -> Vec<String> {
 
 fn assistance_instruction(level: &str) -> &'static str {
     match level {
-        "full" => "用户允许完整解法与代码。先简述算法和复杂度，再给出可运行代码，并指出易错点。",
-        "guided" => "采用引导式辅导。分步骤解释关键观察与状态/算法选择，可给伪代码；除非用户明确追问，否则不要直接给完整可提交代码。",
+        "full" => "用户允许完整解法与代码。先简述算法和复杂度，再给出可运行代码，并指出易错点和可验证的检查步骤。",
+        "guided" => "采用引导式辅导。分步骤解释关键观察与实现选择与数学关系，可给伪代码；除非用户明确追问，否则不要直接给完整实现代码。",
         _ => "只提供最小必要提示。优先用问题和一个关键观察帮助用户自行推导，不泄露完整算法或代码。",
     }
 }
@@ -116,7 +116,7 @@ fn request_body(
     stream: bool,
 ) -> Value {
     let instruction = format!(
-        "你是 ACM/ICPC 训练助手。回答必须基于题目和用户学习档案，不虚构评测结果。{}\n\n当前上下文：\n{}",
+        "你是 AI 科研学习导师。回答必须基于当前学习任务、代码和用户学习记录，不虚构测试或实验结果。{}\n\n当前上下文：\n{}",
         assistance_instruction(assistance_level), context
     );
     if protocol == "chat_completions" {

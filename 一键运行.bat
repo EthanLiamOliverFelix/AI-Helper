@@ -1,3 +1,3 @@
 @echo off
-start "ACM Helper Launcher" cmd.exe /d /k call "%~dp0run-acm-helper.bat"
+start "AI Helper Launcher" cmd.exe /d /k call "%~dp0run-ai-helper.bat"
 exit /b 0

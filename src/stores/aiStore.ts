@@ -4,7 +4,13 @@ import { Channel, invoke } from '@tauri-apps/api/core'
 import type { AiChatResult, AiMessage, AssistanceLevel, LuoguProblemPage, Platform, SkillNode, SkillPlanProblem } from '../types'
 import { useProblemStore } from './problemStore'
 import { useLearningStore } from './learningStore'
-import { parseChatProblemSetResponse, parseSkillPlanResponse } from '../utils/skillPlan'
+import { useResearchStore } from './researchStore'
+import { useResearchWorkspaceStore } from './researchWorkspaceStore'
+import { RESEARCH_TUTORIALS } from '../data/researchTutorials'
+import { useLearningPlanStore } from './learningPlanStore'
+import { FOUNDATION_LESSONS, foundationRequiredIds } from '../data/foundationLessons'
+import { exerciseCovers } from '../data/mvpLessons'
+import { parseSkillPlanResponse } from '../utils/skillPlan'
 import { getDataCenterValue, saveDataCenterValue } from '../dataCenter'
 import { ojTranslationKey } from '../utils/ojTranslation'
 import { hasTranslationBody, normalizeAiMarkdown } from '../utils/aiMarkdown'
@@ -63,38 +69,25 @@ export const useAiStore = defineStore('ai', () => {
   }
 
   function buildContext(): string {
-    const problems = useProblemStore()
-    const learning = useLearningStore()
-    const problem = problems.currentProblem
-    const solved = new Set(learning.profile.solvedProblems)
-    const acceptedRatings = problems.submissions
-      .filter((submission) => submission.status === 'Accepted')
-      .map((submission) => problems.problems.find((candidate) => candidate.id === submission.problemId && (!submission.platform || candidate.platform === submission.platform))?.rating)
-      .filter((rating): rating is number => typeof rating === 'number')
-    const targetRating = acceptedRatings.length
-      ? Math.round(acceptedRatings.reduce((sum, rating) => sum + rating, 0) / acceptedRatings.length / 100) * 100 + 100
-      : 1000
-    const candidateProblems = problems.problems
-      .filter((candidate) => !solved.has(`${candidate.platform}:${candidate.id}`))
-      .filter((candidate) => candidate.rating == null || Math.abs(candidate.rating - targetRating) <= 500)
-      .sort((a, b) => Math.abs((a.rating ?? targetRating) - targetRating) - Math.abs((b.rating ?? targetRating) - targetRating))
-      .slice(0, 60)
-      .map((candidate) => ({ id: candidate.id, platform: candidate.platform, title: candidate.title, rating: candidate.rating, tags: candidate.tags, url: candidate.url }))
+    const editor = useProblemStore()
+    const research = useResearchStore()
+    const workspace = useResearchWorkspaceStore()
+    const catalog=useLearningPlanStore().selectedCatalog
+    if(catalog){
+      const id=catalog.topic.id,exercise=workspace.data.exercises.find(item=>item.id===workspace.selectedExerciseId&&exerciseCovers(item,id))
+      return JSON.stringify({skill:{id,name:catalog.topic.name,module:catalog.module.name,chapter:catalog.group.name},tutorial:FOUNDATION_LESSONS[id]?.tutorial??'教程待编写',task:exercise?{title:exercise.title,statement:exercise.statement}:undefined,currentFile:editor.contextFileName,language:editor.currentLanguage,userCode:editor.currentCode,runResult:editor.runResult,learningProgress:{passed:workspace.passedLessons.includes(id),requiredExercises:foundationRequiredIds(id)?.length},instruction:'根据当前教程与题面引导学习，先解释前置与思路，不直接给出完整练习答案。不虚构运行结果；工具任务自评不等于自动验证。'},null,2)
+    }
+    const lesson = research.selectedLesson
     return JSON.stringify({
-      problem: problem ? { id: problem.id, title: problem.title, rating: problem.rating, tags: problem.tags, description: problem.description, samples: problem.samples } : null,
-      contextFileName: problems.contextFileName,
-      language: problems.currentLanguage,
-      userCode: problems.currentCode,
-      recentSubmissions: problems.submissions.slice(0, 20),
-      learningProfile: learning.profile,
-      recommendation: {
-        estimatedNextRating: targetRating,
-        masteredSkills: learning.profile.masteredSkills,
-        candidateProblems,
-        instruction: '推荐具体题目时只从 candidateProblems 中选择，并结合技能树前置关系说明原因。若用户要求生成题单、训练计划、一组练习题或把推荐保存为题单，正常回答后必须追加一个严格格式的 ```acm-problem-set 代码块。块内是 JSON 对象：{"name":"题单名称","problems":[{"platform":"codeforces、luogu或atcoder","id":"题号","title":"标题","rating":难度分,"reason":"推荐原因"}]}。不要在该代码块中加入注释，只选 candidateProblems 中真实存在的题。',
-      },
-      vpAnalysis: learning.contestAnalysis,
-      vpAnalysisError: learning.error,
+      skill: { id: lesson.id, name: lesson.name, explanation: lesson.explanation, prerequisites: lesson.prerequisites },
+      tutorial: RESEARCH_TUTORIALS[lesson.id],
+      task: { objective: lesson.objective, hint: lesson.hint },
+      currentFile: editor.contextFileName,
+      language: editor.currentLanguage,
+      userCode: editor.currentCode,
+      runResult: editor.runResult,
+      learningProgress: { started: research.progress.started, passedKnowledgePoints: workspace.passedLessons, completedExercisesInCurrentLesson: workspace.completedCount(lesson.id), requiredExercises: 3 },
+      instruction: '只读取当前编辑文件和所选学习节点。自评复盘不是测试通过证据，不虚构运行结果。默认逐步引导，不直接展示完整实现。学习练习采用小规模科研实验，重视现象观察、控制变量对比和解释，不默认使用竞赛题面、边界输入枚举、评分或通过率。',
     }, null, 2)
   }
 
@@ -107,12 +100,6 @@ export const useAiStore = defineStore('ai', () => {
     isSending.value = true
     error.value = null
     try {
-      const learning = useLearningStore()
-      const contestUrl = content.match(/https?:\/\/(?:www\.)?(?:codeforces\.com\/(?:contest|gym)|luogu\.com\.cn\/contest)\/\d+/i)?.[0]
-      if (contestUrl) {
-        learning.contestUrl = contestUrl
-        await learning.analyzeContest()
-      }
       const requestMessages = messages.value.map(({ role, content }) => ({ role, content }))
       // Mutate the proxy stored by Vue so every streamed delta repaints the chat.
       const assistantMessage = appendAiStreamingMessage(messages.value)
@@ -132,7 +119,6 @@ export const useAiStore = defineStore('ai', () => {
       // Gateways that ignore streaming still return the full response. Avoid
       // duplicating it when channel chunks have already populated the message.
       if (!assistantMessage.content) assistantMessage.content = result.text
-      assistantMessage.problemSet = parseChatProblemSetResponse(result.text) ?? undefined
     } catch (e) {
       const lastMessage = messages.value[messages.value.length - 1]
       if (lastMessage?.role === 'assistant' && !lastMessage.content) messages.value.pop()

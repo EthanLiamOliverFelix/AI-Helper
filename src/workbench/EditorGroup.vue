@@ -1,24 +1,65 @@
 <script setup lang="ts">
+import {usePaperStore} from '../stores/paperStore'
+import { useTextFileStore } from '../stores/textFileStore'
+import '@vscode/codicons/dist/codicon.css'
+import { useLearningPlanStore } from '../stores/learningPlanStore'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useWorkbenchStore } from '../stores/workbenchStore'
 import { useProblemStore } from '../stores/problemStore'
+import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
+import { useResearchStore } from '../stores/researchStore'
 import CodeEditor from '../components/CodeEditor.vue'
 import ProblemDesc from '../components/ProblemDesc.vue'
 import ProblemNoteTab from './ProblemNoteTab.vue'
+import { researchCodeTabTitle } from './researchTabTitle'
+import { useSettingsStore } from '../stores/settingsStore'
+import { editorZoomRegion } from '../appZoom'
 
 const props = defineProps<{ groupId: string }>()
 const workbench = useWorkbenchStore()
 const problems = useProblemStore()
+const plans=useLearningPlanStore()
+const LearningPlanManager=defineAsyncComponent(()=>import('../components/LearningPlanManager.vue'))
+const research = useResearchStore()
+const researchWorkspace = useResearchWorkspaceStore()
+const settings = useSettingsStore()
+const ResearchPracticeWorkspace = defineAsyncComponent(() => import("../components/ResearchPracticeWorkspace.vue"))
+const PracticeSetWorkspace=defineAsyncComponent(()=>import('../components/PracticeSetWorkspace.vue'))
+const PlainTextEditor = defineAsyncComponent(()=>import('./PlainTextEditor.vue'))
+const WorkspaceMarkdownTab = defineAsyncComponent(()=>import('./WorkspaceMarkdownTab.vue'))
+const papers=usePaperStore()
+const PaperWorkspace=defineAsyncComponent(()=>import('../components/PaperWorkspace.vue'))
+const textFiles = useTextFileStore()
 const dropZone = ref<'center' | 'left' | 'right' | 'top' | 'bottom' | null>(null)
 const draggingTabId = ref('')
 const tabDrop = ref<{ tabId: string; side: 'before' | 'after' } | null>(null)
 const AiAssistant = defineAsyncComponent(() => import('../components/AiAssistant.vue'))
-const LearningPanel = defineAsyncComponent(() => import('../components/LearningPanel.vue'))
 const NoteManager = defineAsyncComponent(() => import('../components/NoteManager.vue'))
 const group = computed(() => workbench.groups.find(item => item.id === props.groupId)!)
 const tab = computed(() => group.value.tabs.find(item => item.id === group.value.activeTabId) ?? null)
+const zoomRegion = computed(() => tab.value?.kind === 'text' ? (/\.md$/i.test(tab.value.path || '') ? 'notes' : 'code') : editorZoomRegion(tab.value?.kind, plans.practiceNodes.find(node => node.id === researchWorkspace.selectedPracticeNodeId)?.kind))
+const contentZoom = computed(() => zoomRegion.value && zoomRegion.value !== 'code' ? settings.regionZoom[zoomRegion.value] : 1)
 
+function tabTitle(item: typeof group.value.tabs[number]) {
+  if(item.kind==='paper') return papers.data.entries.find(e=>e.id===item.paperId)?.name ?? item.title
+  if ((item.kind === 'learning'||item.kind==='practice') && plans.manager) return plans.manager.kind==='plan'?'创建学习计划':plans.selectedPlan?.name??'学习计划'
+  if (item.kind === 'learning') return `${plans.selectedCatalog?.topic.name ?? research.selectedLesson.name} · 练习`
+  if (item.kind === 'practice') {
+    if (plans.selectedCatalog) return `${plans.selectedCatalog.topic.name} · 题单`
+    const node = plans.practiceNodes.find(node => node.id === researchWorkspace.selectedPracticeNodeId)
+    const exercise = researchWorkspace.data.exercises.find(item => item.id === researchWorkspace.selectedExerciseId && item.lessonId === node?.id && item.source !== 'builtin') ?? researchWorkspace.data.exercises.find(item => item.lessonId === node?.id && item.source !== 'builtin')
+    return node ? `${node.kind === 'lesson' ? (researchWorkspace.practicePage === 'generate' ? '生成新练习' : researchWorkspace.practicePage === 'edit' ? '编辑题目' : exercise?.title ?? node.name) : node.name} · ${node.kind === 'project' ? '项目' : '练习'}` : '科研技能树 · 练习与项目'
+  }
+  return researchCodeTabTitle(item, researchWorkspace.data.exercises)
+}
+
+function tabTooltip(item: typeof group.value.tabs[number]) {
+  return item.kind === 'code' && item.context?.path ? `${tabTitle(item)}\n${item.context.path}` : tabTitle(item)
+}
+
+function tabIcon(item: typeof group.value.tabs[number]) { return item.kind === 'text' ? (/\.md$/i.test(item.path || '') ? 'codicon-markdown' : 'codicon-file') : ({'practice-set':'codicon-checklist',paper:'codicon-file-pdf',code:'codicon-code', statement:'codicon-preview','problem-note':'codicon-book',notes:'codicon-book',ai:'codicon-sparkle',learning:'codicon-book',practice:'codicon-type-hierarchy'}[item.kind] || 'codicon-file') }
 function isDirty(item: typeof group.value.tabs[number]) {
+  if(item.kind === 'text') return !!item.path && textFiles.isDirty(item.path)
   if (item.kind !== 'code' || !item.context || !problems.draftDirty || !problems.currentProblem) return false
   const sameProblem = item.context.platform === problems.currentProblem.platform && item.context.problemId === problems.currentProblem.id
   const samePath = !item.context.path || item.context.path.toLowerCase() === problems.draftPath.toLowerCase()
@@ -80,16 +121,15 @@ function leaveDropZone(event: DragEvent) {
 }
 </script>
 <template>
-  <section class="editor-group" :class="[{ active: workbench.activeGroupId === groupId }, dropZone ? `drop-${dropZone}` : '']" @pointerdown.capture="workbench.activeGroupId = groupId" @dragover.prevent="updateDropZone" @dragleave="leaveDropZone" @drop.prevent="dropTab">
+  <section class="editor-group" :data-zoom-region="zoomRegion" :class="[{ active: workbench.activeGroupId === groupId }, dropZone ? `drop-${dropZone}` : '']" @pointerdown.capture="workbench.activeGroupId = groupId" @dragover.prevent="updateDropZone" @dragleave="leaveDropZone" @drop.prevent="dropTab">
     <div class="editor-tabs">
-      <button v-for="(item, index) in group.tabs" :key="item.id" class="editor-tab" :class="{ active: item.id === group.activeTabId, dirty: isDirty(item), dragging: item.id === draggingTabId, 'drop-before': tabDrop?.tabId === item.id && tabDrop.side === 'before', 'drop-after': tabDrop?.tabId === item.id && tabDrop.side === 'after' }" :title="item.title" draggable="true" @dragstart="startTabDrag($event, item.id)" @dragover.stop.prevent="updateTabDrop($event, item.id)" @drop.stop.prevent="dropOnTab($event, index)" @dragend="finishTabDrag" @click="workbench.activateTab(groupId, item.id)">
-        <span>{{ item.kind === 'code' ? '⌨' : item.kind === 'statement' ? '▤' : item.kind === 'problem-note' || item.kind === 'notes' ? '▧' : item.kind === 'ai' ? '✦' : '◇' }}</span><b>{{ item.title }}</b>
+      <button v-for="(item, index) in group.tabs" :key="item.id" class="editor-tab" :class="{ active: item.id === group.activeTabId, dirty: isDirty(item), dragging: item.id === draggingTabId, 'drop-before': tabDrop?.tabId === item.id && tabDrop.side === 'before', 'drop-after': tabDrop?.tabId === item.id && tabDrop.side === 'after' }" :title="tabTooltip(item)" draggable="true" @dragstart="startTabDrag($event, item.id)" @dragover.stop.prevent="updateTabDrop($event, item.id)" @drop.stop.prevent="dropOnTab($event, index)" @dragend="finishTabDrag" @click="workbench.activateTab(groupId, item.id)">
+        <span class="codicon" :class="tabIcon(item)" aria-hidden="true" /><b>{{ tabTitle(item) }}</b>
         <i :title="isDirty(item) ? '尚未保存' : '关闭'" @click.stop="workbench.closeTab(groupId, item.id)">{{ isDirty(item) ? '●' : '×' }}</i>
       </button>
       <div class="editor-tabs__spacer" />
-      <button v-if="tab?.context" class="companion" title="在侧边打开题面" @click="workbench.openStatement">▤</button>
     </div>
-    <div class="editor-group__content">
+    <div class="editor-group__content" :style="{ zoom: contentZoom }">
       <div v-if="tab?.loading" class="tab-loading" role="status" aria-live="polite"><div class="tab-loading__spinner" /><strong>{{ tab.kind === 'statement' ? '题面加载中…' : tab.kind === 'code' ? '代码加载中…' : '内容加载中…' }}</strong><span>标签页已就绪，正在读取内容</span><div class="tab-loading__skeleton"><i /><i /><i /><i /></div></div>
       <div v-else-if="tab?.loadError" class="tab-loading tab-loading--error"><strong>内容暂时无法加载</strong><span>{{ tab.loadError }}</span></div>
       <template v-else-if="tab?.kind === 'code'">
@@ -97,10 +137,15 @@ function leaveDropZone(event: DragEvent) {
       </template>
       <ProblemDesc v-else-if="tab?.kind === 'statement'" />
       <ProblemNoteTab v-else-if="tab?.kind === 'problem-note'" />
+      <WorkspaceMarkdownTab v-else-if="tab?.kind === 'text' && tab.path && /\.md$/i.test(tab.path)" :path="tab.path" />
+      <PlainTextEditor v-else-if="tab?.kind === 'text' && tab.path" :path="tab.path" />
       <AiAssistant v-else-if="tab?.kind === 'ai'" />
-      <LearningPanel v-else-if="tab?.kind === 'learning'" />
+      <LearningPlanManager v-else-if="(tab?.kind==='learning'||tab?.kind==='practice') && plans.manager" :key="JSON.stringify(plans.manager)+plans.selectedPlanId" /><ResearchPracticeWorkspace v-else-if="tab?.kind === 'learning'" />
+      <ResearchPracticeWorkspace v-else-if="tab?.kind === 'practice'" />
+      <PracticeSetWorkspace v-else-if="tab?.kind === 'practice-set'" :key="tab.id" :set-id="tab.practiceSetId" />
+      <PaperWorkspace v-else-if="tab?.kind==='paper'" :key="tab.id" :paper-id="tab.paperId" />
       <NoteManager v-else-if="tab?.kind === 'notes'" />
-      <div v-else class="empty-group"><strong>ACM Helper</strong><p>从左侧题库或资源管理器打开代码。</p><div><button @click="workbench.openLearning">技能树</button><button @click="workbench.openAi">AI 辅助</button><button @click="workbench.openNotes">算法笔记</button></div></div>
+      <div v-else class="empty-group"><strong>AI Helper · 科研学习工作台</strong><p>从资源管理器打开本地项目，或从学习路径创建 Tensor 练习。</p><div><button @click="workbench.openLearning">技能树与题单</button><button @click="workbench.openAi">AI 辅助</button><button @click="workbench.openNotes">科研笔记</button></div></div>
     </div>
     <div v-if="dropZone" class="drop-preview"><span>放置到{{ dropZone === 'center' ? '当前组' : dropZone === 'left' ? '左侧' : dropZone === 'right' ? '右侧' : dropZone === 'top' ? '上方' : '下方' }}</span></div>
   </section>
@@ -110,3 +155,4 @@ function leaveDropZone(event: DragEvent) {
 @keyframes tab-loading-spin { to { rotate: 360deg; } }
 @keyframes tab-loading-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 </style>
+

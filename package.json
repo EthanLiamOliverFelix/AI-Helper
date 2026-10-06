@@ -1,5 +1,5 @@
 {
-  "name": "my-acm-helper",
+  "name": "ai-helper",
   "private": true,
   "version": "19.0.0",
   "type": "module",
@@ -23,6 +23,7 @@
     "katex": "0.16.47",
     "lg-markdown-processor": "https://codeload.github.com/Mr-Python-in-China/lg-markdown-processor/tar.gz/e82724321a419ade386bb6e5c1cf8f6df3a06b2c",
     "monaco-editor": "^0.56.0",
+    "pdfjs-dist": "^6.4.299",
     "pinia": "^4.0.2",
     "rehype-stringify": "^10.0.1",
     "remark-directive": "^3.0.1",

@@ -1,0 +1,261 @@
+{
+  "python": "3.11.16 | packaged by Anaconda, Inc. | (main, Aug 27 2026, 14:36:16) [MSC v.1942 64 bit (AMD64)]",
+  "records": [
+    {
+      "file": "02-Python基础\\examples\\basics_demo.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C01\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C01\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C02\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C02\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C03\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C03\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C04\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C04\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\reference\\PY-C01.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\reference\\PY-C02.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\reference\\PY-C03.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\reference\\PY-C04.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\validation\\run_checks.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C01\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "通过：筛选、顺序、计数、总和、默认值、边界和输入保护"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C02\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "通过：初始化、加入记录、返回接口、空值、均值和实例独立"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C03\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "通过：CSV 解析、中文和逗号、类型转换、空记录、均值、JSON 持久化及非法值"
+    },
+    {
+      "file": "02-Python基础\\exercises\\PY-C04\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "通过：名称更新、空配置、保留内容和深层独立"
+    },
+    {
+      "file": "03-基础运算\\examples\\basic_operations_demo.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M11\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M11\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M12\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M12\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M13\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M13\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\reference\\M11.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\reference\\M12.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\reference\\M13.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\validation\\run_checks.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M11\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "M11：分配、增长比例及无效输入检查通过"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M12\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "M12：符号、绝对误差和乘方检查通过"
+    },
+    {
+      "file": "03-基础运算\\exercises\\M13\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "M13：分数、十进制与实数函数检查通过"
+    },
+    {
+      "file": "04-Tensor创建\\examples\\tensor_basics.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T01\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T01\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T02\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T02\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T03\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T03\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T04\\check.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T04\\solution.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\reference\\T01.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\reference\\T02.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\reference\\T03.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\reference\\T04.py",
+      "check": "syntax",
+      "status": "passed"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T01\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "全部目标通过"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T02\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "全部目标通过"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T03\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "全部目标通过"
+    },
+    {
+      "file": "04-Tensor创建\\exercises\\T04\\check.py",
+      "check": "reference",
+      "status": "passed",
+      "output": "全部目标通过"
+    }
+  ]
+}

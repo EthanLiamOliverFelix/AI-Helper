@@ -5,40 +5,13 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::{Mutex, OnceLock};
-use std::time::Instant;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
-use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
 use tokio::time::{timeout, Duration};
 
 use super::data_center;
-
-#[derive(Serialize, Clone)]
-#[serde(rename_all = "camelCase")]
-pub struct RunResult {
-    success: bool,
-    stdout: String,
-    stderr: String,
-    compile_failed: bool,
-    exit_code: Option<i32>,
-    duration_ms: u128,
-    compile_duration_ms: u128,
-    timed_out: bool,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct DebugResult {
-    success: bool,
-    adapter: String,
-    output: String,
-    stdout: String,
-    stderr: String,
-    duration_ms: u128,
-    diagnostic: Option<String>,
-}
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -443,7 +416,7 @@ pub fn delete_code_branch(
 }
 
 fn workspace_root(app: &AppHandle) -> Result<PathBuf, String> {
-    Ok(data_center::root(app)?.join("solutions"))
+    Ok(data_center::root(app)?.join("projects"))
 }
 
 #[derive(Serialize, Deserialize, Clone)]
@@ -477,7 +450,9 @@ fn root_for_path(app: &AppHandle, path: Option<&str>) -> Result<PathBuf, String>
     // the app's private data, even when a parent folder was registered.
     if let Ok(root) = std::fs::canonicalize(&builtin) {
         if target.starts_with(&root) {
-            return Ok(data_center::portable_path(&root));
+            let mut registered: Vec<_> = external_roots(app)?.iter().filter_map(|path| std::fs::canonicalize(path).ok()).filter(|candidate| candidate.starts_with(&root) && target.starts_with(candidate)).collect();
+            registered.sort_by_key(|candidate| std::cmp::Reverse(candidate.components().count()));
+            return Ok(data_center::portable_path(registered.first().unwrap_or(&root)));
         }
     }
     let private = std::fs::canonicalize(data_center::root(app)?).map_err(|e| e.to_string())?;
@@ -494,7 +469,9 @@ fn root_for_path(app: &AppHandle, path: Option<&str>) -> Result<PathBuf, String>
             continue;
         }
         if target.starts_with(&root) {
-            return Ok(data_center::portable_path(&root));
+            let mut registered: Vec<_> = external_roots(app)?.iter().filter_map(|path| std::fs::canonicalize(path).ok()).filter(|candidate| candidate.starts_with(&root) && target.starts_with(candidate)).collect();
+            registered.sort_by_key(|candidate| std::cmp::Reverse(candidate.components().count()));
+            return Ok(data_center::portable_path(registered.first().unwrap_or(&root)));
         }
     }
     Err("该路径不在已打开的工作区内".into())
@@ -534,6 +511,37 @@ pub async fn list_workspace_roots(app: AppHandle) -> Result<Vec<WorkspaceRoot>, 
         }
     }));
     Ok(roots)
+}
+
+fn ensure_plan_workspace(root: &Path, plan_id: &str, name: &str) -> Result<PathBuf, String> {
+    if !plan_id.starts_with("user-plan:") { return Err("学习计划标识无效".into()); }
+    let name = validate_child_name(name)?;
+    let parent = root.join("学习计划工作区");
+    std::fs::create_dir_all(&parent).map_err(|e| e.to_string())?;
+    let parent = canonical_workspace_parent(root, parent.to_str())?;
+    let folder = parent.join(name);
+    let marker = folder.join(".learning-plan-id");
+    if folder.exists() {
+        let existing = canonical_workspace_parent(root, folder.to_str())?;
+        if std::fs::read_to_string(existing.join(".learning-plan-id")).ok().as_deref() != Some(plan_id) { return Err("已有同名工作区，请使用不同的学习计划名称".into()); }
+        return Ok(existing);
+    }
+    std::fs::create_dir(&folder).map_err(|e| e.to_string())?;
+    std::fs::write(&marker, plan_id).map_err(|e| e.to_string())?;
+    canonical_workspace_parent(root, folder.to_str())
+}
+
+#[tauri::command]
+pub async fn create_learning_plan_workspace(app: AppHandle, plan_id: String, name: String) -> Result<String, String> {
+    let root = PathBuf::from(workspace_root_path(app.clone()).await?);
+    let folder = ensure_plan_workspace(&root, &plan_id, &name)?;
+    let path = data_center::portable_path(&folder).to_string_lossy().into_owned();
+    let mut roots = external_roots(&app)?;
+    if !roots.contains(&path) {
+        roots.push(path.clone());
+        std::fs::write(external_roots_file(&app)?, serde_json::to_vec(&roots).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    }
+    Ok(path)
 }
 
 #[tauri::command]
@@ -1266,6 +1274,192 @@ pub async fn get_workspace_draft_info(
     draft_info_for_path(Path::new(&path)).ok_or_else(|| "该文件不是可运行代码".into())
 }
 
+const TENSOR_LESSON_DIRECTORIES: [(&str, &str); 6] = [
+    ("tensor-create", "01 Tensor 创建与类型"),
+    ("tensor-shape", "02 Shape 与维度变换"),
+    ("tensor-broadcast", "03 广播与批处理"),
+    ("tensor-matmul", "04 矩阵乘法与线性层"),
+    ("tensor-autograd", "05 Autograd 与梯度"),
+    ("tensor-step", "06 一次参数更新"),
+];
+const TENSOR_MODULE_DIRECTORY: &str = "PyTorch - Tensor 基础";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkspacePathMove {
+    old_path: String,
+    new_path: String,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ResearchWorkspaceLayout {
+    module_path: String,
+    moves: Vec<WorkspacePathMove>,
+}
+
+fn organize_research_workspace_in(root: &Path, only_legacy: Option<&str>) -> Result<ResearchWorkspaceLayout, String> {
+    static ORGANIZE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    let _guard = ORGANIZE_LOCK.get_or_init(|| Mutex::new(())).lock().map_err(|error| error.to_string())?;
+    let module = root.join(TENSOR_MODULE_DIRECTORY);
+    std::fs::create_dir_all(&module).map_err(|error| format!("创建科研模块目录失败: {error}"))?;
+    let mut moves = Vec::new();
+    for (lesson_id, directory_name) in TENSOR_LESSON_DIRECTORIES {
+        let folder = module.join(directory_name);
+        std::fs::create_dir_all(&folder).map_err(|error| format!("创建知识点目录失败: {error}"))?;
+        if only_legacy.is_some_and(|selected| selected != lesson_id) { continue; }
+        let file_name = format!("{}.py", lesson_id.replace('-', "_"));
+        let legacy = root.join(&file_name);
+        if !legacy.is_file() { continue; }
+        ensure_workspace_bindings(&legacy)?;
+        let mut target = folder.join(&file_name);
+        if target.exists() || source_metadata_path(&target).exists() {
+            target = available_copy_target(&folder, &legacy);
+        }
+        if source_metadata_path(&target).exists() {
+            return Err("练习目录中存在同名记录文件，请先检查目录内容".into());
+        }
+        std::fs::rename(&legacy, &target).map_err(|error| format!("迁移练习文件失败: {error}"))?;
+        let legacy_metadata = source_metadata_path(&legacy);
+        if legacy_metadata.exists() {
+            if let Err(error) = std::fs::rename(&legacy_metadata, source_metadata_path(&target)) {
+                let _ = std::fs::rename(&target, &legacy);
+                return Err(format!("迁移练习记录失败: {error}"));
+            }
+        }
+        moves.push(WorkspacePathMove {
+            old_path: legacy.to_string_lossy().into_owned(),
+            new_path: target.to_string_lossy().into_owned(),
+        });
+    }
+    if !moves.is_empty() {
+        if let Ok(mut cache) = draft_cache().lock() { cache.clear(); }
+    }
+    Ok(ResearchWorkspaceLayout { module_path: module.to_string_lossy().into_owned(), moves })
+}
+
+#[tauri::command]
+pub async fn organize_research_workspace(app: AppHandle) -> Result<ResearchWorkspaceLayout, String> {
+    let root = workspace_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || organize_research_workspace_in(&root, None))
+        .await.map_err(|error| error.to_string())?
+}
+
+fn ensure_learning_source(root: &Path, lesson_id: &str, code: &str) -> Result<PathBuf, String> {
+    let Some((_, directory_name)) = TENSOR_LESSON_DIRECTORIES.iter().find(|(id, _)| *id == lesson_id) else {
+        return Err("未开放的学习节点".into());
+    };
+    let layout = organize_research_workspace_in(root, Some(lesson_id))?;
+    let file_name = format!("{}.py", lesson_id.replace('-', "_"));
+    let legacy = root.join(&file_name);
+    if let Some(moved) = layout.moves.iter().find(|item| item.old_path == legacy.to_string_lossy()) {
+        return Ok(PathBuf::from(&moved.new_path));
+    }
+    let target = PathBuf::from(layout.module_path).join(directory_name).join(file_name);
+    if target.exists() {
+        // Reopen the same attempt even if the progress write previously failed.
+        let existing = canonical_workspace_target(root, &target)?;
+        if !existing.is_file() { return Err("练习路径已被文件夹占用".into()); }
+        return Ok(target);
+    }
+    let mut source = std::fs::OpenOptions::new().write(true).create_new(true).open(&target).map_err(|error| error.to_string())?;
+    std::io::Write::write_all(&mut source, code.as_bytes()).map_err(|error| error.to_string())?;
+    Ok(target)
+}
+
+#[tauri::command]
+pub async fn prepare_learning_exercise(app: AppHandle, lesson_id: String, code: String, check_code: Option<String>, source_path: Option<String>, legacy_check_code: Option<String>, directory_segments: Option<Vec<String>>, workspace_path: Option<String>) -> Result<DraftFileInfo, String> {
+    let root = PathBuf::from(workspace_root_path(app.clone()).await?);
+    let target = if let Some(segments) = directory_segments {
+        if !lesson_id.starts_with("user-lesson:") || segments.len()!=4 || segments.first().map(String::as_str)!=Some("自建学习计划") { return Err("自建知识点路径无效".into()); }
+        if let Some(path) = workspace_path {
+            let plan_root = canonical_workspace_parent(&root, Some(&path))?;
+            let owner = std::fs::read_to_string(plan_root.join(".learning-plan-id")).map_err(|_| "学习计划工作区不存在")?;
+            if !owner.starts_with("user-plan:") { return Err("学习计划工作区无效".into()); }
+            ensure_custom_learning_example(&plan_root, &segments[2..], &code, check_code.as_deref().unwrap_or(""), source_path.as_deref())?
+        } else { ensure_custom_learning_example(&root, &segments, &code, check_code.as_deref().unwrap_or(""), source_path.as_deref())? }
+    } else if let Some(check) = check_code {
+        ensure_learning_example(&root, &lesson_id, &code, &check, source_path.as_deref(), legacy_check_code.as_deref())?
+    } else { ensure_learning_source(&root, &lesson_id, &code)? };
+    get_workspace_draft_info(app, target.to_string_lossy().into_owned()).await
+}
+
+fn ensure_custom_learning_example(root: &Path, segments: &[String], code: &str, check: &str, source_path: Option<&str>) -> Result<PathBuf, String> {
+    let mut folder=canonical_workspace_parent(root,None)?;
+    for segment in segments.iter().map(String::as_str).chain(std::iter::once("教程例题")) {
+        folder=folder.join(validate_child_name(segment)?);
+        std::fs::create_dir_all(&folder).map_err(|error|error.to_string())?;
+        folder=canonical_workspace_parent(root,Some(&folder.to_string_lossy()))?;
+    }
+    let solution=folder.join("solution.py");
+    let preserved = if !solution.exists() {
+        source_path.map(|path| canonical_workspace_target(root,Path::new(path)).and_then(|path| read_text_file(&path))).transpose()?
+    } else { None };
+    write_example_file_if_missing(root,&solution,preserved.as_deref().unwrap_or(code))?;
+    write_example_file_if_missing(root,&folder.join("check.py"),check)?;
+    Ok(solution)
+}
+
+fn remove_legacy_example_checks(source: &str, legacy_check: Option<&str>) -> String {
+    let normalized = source.replace("\r\n", "\n");
+    if let Some(check) = legacy_check.filter(|check| !check.trim().is_empty()) {
+        let suffix = format!("\n{}", check.replace("\r\n", "\n").trim());
+        if let Some(implementation) = normalized.trim_end().strip_suffix(&suffix) {
+            return format!("{}\n", implementation.trim_end().replace("补全 TODO 后运行；断言失败时检查错误信息。", "补全 TODO 后，在同一目录运行 python check.py 验证结果。"));
+        }
+    }
+    source.to_owned()
+}
+
+fn ensure_learning_example(root: &Path, lesson_id: &str, code: &str, check: &str, source_path: Option<&str>, legacy_check: Option<&str>) -> Result<PathBuf, String> {
+    let Some((_, directory_name)) = TENSOR_LESSON_DIRECTORIES.iter().find(|(id, _)| *id == lesson_id) else {
+        return Err("未开放的学习节点".into());
+    };
+    let layout = organize_research_workspace_in(root, Some(lesson_id))?;
+    let lesson_folder = PathBuf::from(layout.module_path).join(directory_name);
+    let parent = canonical_workspace_parent(root, Some(&lesson_folder.to_string_lossy()))?;
+    let folder = parent.join("教程例题");
+    std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    let folder = canonical_workspace_parent(root, Some(&folder.to_string_lossy()))?;
+    let solution = folder.join("solution.py");
+    let legacy = parent.join(format!("{}.py", lesson_id.replace('-', "_")));
+    let source = source_path.map(PathBuf::from).filter(|path| path.exists())
+        .or_else(|| layout.moves.first().map(|item| PathBuf::from(&item.new_path)))
+        .or_else(|| legacy.is_file().then_some(legacy));
+    let preserved = if !solution.exists() {
+        source.map(|path| canonical_workspace_target(root, &path).and_then(|path| read_text_file(&path))).transpose()?
+    } else { None };
+    let implementation = remove_legacy_example_checks(preserved.as_deref().unwrap_or(code), legacy_check);
+    write_example_file_if_missing(root, &solution, &implementation)?;
+    let solution_path = canonical_workspace_target(root, &solution)?;
+    let existing = read_text_file(&solution_path)?;
+    let cleaned = remove_legacy_example_checks(&existing, legacy_check);
+    if cleaned != existing {
+        // Only the exact historical template suffix is removed; custom code stays intact.
+        if read_text_file(&solution_path)? != existing { return Err("例题代码已被外部修改，请重新打开".into()); }
+        std::fs::write(&solution_path, cleaned).map_err(|error| error.to_string())?;
+    }
+    write_example_file_if_missing(root, &folder.join("check.py"), check)?;
+    write_example_file_if_missing(root, &folder.join("README.md"), "# 教程例题\n\n在 solution.py 中实现函数，然后在当前目录运行：\n\n```sh\npython check.py\n```\n\ncheck.py 导入同目录的 solution.py 并验证结果。原有例题迁移时保留原代码与原文件；已有文件不会被模板覆盖。\n")?;
+    Ok(solution)
+}
+
+fn write_example_file_if_missing(root: &Path, path: &Path, text: &str) -> Result<(), String> {
+    if path.exists() {
+        let existing = canonical_workspace_target(root, path)?;
+        if !existing.is_file() { return Err("例题文件路径已被文件夹占用".into()); }
+        return Ok(());
+    }
+    match std::fs::OpenOptions::new().write(true).create_new(true).open(path) {
+        Ok(mut file) => std::io::Write::write_all(&mut file, text.as_bytes()).map_err(|error| error.to_string()),
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            let existing = canonical_workspace_target(root, path)?;
+            if existing.is_file() { Ok(()) } else { Err("例题文件路径已被文件夹占用".into()) }
+        }
+        Err(error) => Err(error.to_string()),
+    }
+}
+
 fn read_text_file(path: &Path) -> Result<String, String> {
     let length = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
     if length > 2 * 1024 * 1024 {
@@ -1325,6 +1519,26 @@ pub async fn open_workspace_system(app: AppHandle, path: String) -> Result<(), S
     app.opener()
         .open_path(target.to_string_lossy(), None::<&str>)
         .map_err(|e| e.to_string())
+}
+
+fn write_tutorial_asset(parent: &Path, name: &str, bytes: &[u8]) -> Result<String, String> {
+    let name = validate_child_name(name)?;
+    let extension = Path::new(&name).extension().and_then(|value| value.to_str()).unwrap_or("");
+    if !matches!(extension, "py" | "txt" | "bmp" | "md") || bytes.len() > 1024 * 1024 {
+        return Err("教程样例格式无效或超过 1 MB".into());
+    }
+    let target = parent.join(name);
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(&target)
+        .map_err(|error| format!("保存样例失败（已有同名文件时不会覆盖）: {}", error))?;
+    std::io::Write::write_all(&mut file, bytes).map_err(|error| error.to_string())?;
+    Ok(target.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+pub async fn create_tutorial_asset(app: AppHandle, parent_path: String, name: String, bytes: Vec<u8>) -> Result<String, String> {
+    let root = root_for_path(&app, Some(&parent_path))?;
+    let parent = canonical_workspace_parent(&root, Some(&parent_path))?;
+    write_tutorial_asset(&parent, &name, &bytes)
 }
 
 fn move_file_preserving_contents(source: &Path, target: &Path) -> Result<(), String> {
@@ -1556,7 +1770,7 @@ fn collect_workspace_entries_bounded(
         let path = child.path();
         let name = child.file_name().to_string_lossy().into_owned();
         let metadata = name == ".acm-meta.json" || name.ends_with(".acm-meta.json");
-        if metadata || name == ".acm-cph"
+        if metadata
             || (!show_hidden
                 && name.starts_with('.'))
             || child.file_type().map(|t| t.is_symlink()).unwrap_or(true)
@@ -2210,8 +2424,6 @@ pub async fn save_submissions(
 #[tauri::command]
 pub async fn detect_toolchains(app: AppHandle) -> Result<Vec<ToolchainInfo>, String> {
     let definitions = [
-        ("g++", "G++", "--version", "C++ 编译/运行", "cppCompiler"),
-        ("gdb", "GDB", "--version", "C++ 断点调试", "cppDebugger"),
         (
             "python",
             "Python",
@@ -2219,9 +2431,6 @@ pub async fn detect_toolchains(app: AppHandle) -> Result<Vec<ToolchainInfo>, Str
             "Python 运行/调试",
             "pythonInterpreter",
         ),
-        ("javac", "Javac", "-version", "Java 编译", "javaCompiler"),
-        ("java", "Java", "-version", "Java 运行", "javaRuntime"),
-        ("jdb", "JDB", "-version", "Java 断点调试", "javaDebugger"),
     ];
     let mut tasks = JoinSet::new();
     for (index, (id, label, argument, purpose, key)) in definitions.into_iter().enumerate() {
@@ -2297,701 +2506,119 @@ async fn command_output(
         .map_err(|e| format!("等待进程失败: {}", e))
 }
 
-fn failed(
-    message: String,
-    started: Instant,
-    timed_out: bool,
-    compile_duration_ms: u128,
-) -> RunResult {
-    RunResult {
-        success: false,
-        stdout: String::new(),
-        stderr: message,
-        compile_failed: false,
-        exit_code: None,
-        duration_ms: started.elapsed().as_millis(),
-        compile_duration_ms,
-        timed_out,
-    }
-}
-
-fn compile_failed(message: String, started: Instant, timed_out: bool) -> RunResult {
-    let duration = started.elapsed().as_millis();
-    RunResult {
-        success: false,
-        stdout: String::new(),
-        stderr: message,
-        compile_failed: true,
-        exit_code: None,
-        duration_ms: duration,
-        compile_duration_ms: duration,
-        timed_out,
-    }
-}
-
-fn truncate_output_lines(value: String, max_lines: usize) -> String {
-    let limit = max_lines.clamp(1, 10_000);
-    let mut lines = value.lines();
-    let kept = lines.by_ref().take(limit).collect::<Vec<_>>();
-    if lines.next().is_none() {
-        return value;
-    }
-    format!("[Truncated]\n{}", kept.join("\n"))
-}
-
-const CPH_EXECUTABLE_NAME: &str = "__acm_cph_runner_9f3a__.exe";
-
-fn cph_executable(directory: &Path) -> Result<PathBuf, String> {
-    let output = directory.join(".acm-cph");
-    std::fs::create_dir_all(&output).map_err(|error| format!("创建评测目录失败: {}", error))?;
-    if std::fs::canonicalize(&output).map_err(|e| e.to_string())?.parent() != Some(std::fs::canonicalize(directory).map_err(|e| e.to_string())?.as_path()) {
-        return Err("评测产物目录不能指向代码目录以外的位置".into());
-    }
-    Ok(output.join(CPH_EXECUTABLE_NAME))
-}
-
-#[tauri::command]
-pub async fn run_code(
-    app: AppHandle,
-    platform: String,
-    problem_id: String,
-    language: String,
-    code: String,
-    input: String,
-    timeout_ms: Option<u64>,
-    output_line_limit: Option<usize>,
-) -> Result<RunResult, String> {
-    let mut compile_duration_ms = 0;
-    let source = draft_path(&app, &platform, &problem_id, None, &language)?;
-    if let Some(parent) = source.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| format!("创建工作目录失败: {}", e))?;
-    }
-    tokio::fs::write(&source, &code)
-        .await
-        .map_err(|e| format!("保存代码失败: {}", e))?;
-    let workdir = source.parent().unwrap_or_else(|| Path::new("."));
-    let run_limit = Duration::from_millis(timeout_ms.unwrap_or(5000).clamp(500, 30000));
-
-    let run = match language.as_str() {
-        "cpp" => {
-            let executable = cph_executable(workdir)?;
-            let mut compile = Command::new(data_center::tool_command(&app, "cppCompiler", "g++"));
-            compile
-                .arg(data_center::cpp_standard_flag(&app))
-                .args(["-O2", "-pipe"])
-                .arg(&source)
-                .arg("-o")
-                .arg(&executable)
-                .current_dir(workdir);
-            let compile_started = Instant::now();
-            match command_output(compile, None, Duration::from_secs(30)).await {
-                Ok(output) if output.status.success() => {
-                    compile_duration_ms = compile_started.elapsed().as_millis();
-                }
-                Ok(output) => {
-                    return Ok(compile_failed(
-                        String::from_utf8_lossy(&output.stderr).into_owned(),
-                        compile_started,
-                        false,
-                    ))
-                }
-                Err(e) => {
-                    let timed_out = e == "__TIMEOUT__";
-                    return Ok(compile_failed(
-                        if timed_out { "编译超时".into() } else { e },
-                        compile_started,
-                        timed_out,
-                    ));
-                }
-            }
-            let mut command = Command::new(executable);
-            command.current_dir(workdir);
-            command
-        }
-        "python" => {
-            let mut command = Command::new(data_center::tool_command(
-                &app,
-                "pythonInterpreter",
-                "python",
-            ));
-            command.arg(&source).current_dir(workdir);
-            command
-        }
-        "java" => {
-            let java_source = cph_executable(workdir)?.with_file_name("Main.java");
-            tokio::fs::copy(&source, &java_source)
-                .await
-                .map_err(|e| format!("准备 Java 源码失败: {}", e))?;
-            let mut compile =
-                Command::new(data_center::tool_command(&app, "javaCompiler", "javac"));
-            compile.arg(&java_source).args(["-d", ".acm-cph"]).current_dir(workdir);
-            let compile_started = Instant::now();
-            match command_output(compile, None, Duration::from_secs(30)).await {
-                Ok(output) if output.status.success() => {
-                    compile_duration_ms = compile_started.elapsed().as_millis();
-                }
-                Ok(output) => {
-                    return Ok(compile_failed(
-                        String::from_utf8_lossy(&output.stderr).into_owned(),
-                        compile_started,
-                        false,
-                    ))
-                }
-                Err(e) => {
-                    let timed_out = e == "__TIMEOUT__";
-                    return Ok(compile_failed(
-                        if timed_out { "编译超时".into() } else { e },
-                        compile_started,
-                        timed_out,
-                    ));
-                }
-            }
-            let mut command = Command::new(data_center::tool_command(&app, "javaRuntime", "java"));
-            command.args(["-cp", ".acm-cph", "Main"]).current_dir(workdir);
-            command
-        }
-        _ => return Err(format!("不支持的语言: {}", language)),
-    };
-
-    let run_started = Instant::now();
-    let output_line_limit = output_line_limit.unwrap_or(300).clamp(1, 10_000);
-    match command_output(run, Some(&input), run_limit).await {
-        Ok(output) => Ok(RunResult {
-            success: output.status.success(),
-            stdout: truncate_output_lines(
-                String::from_utf8_lossy(&output.stdout).into_owned(),
-                output_line_limit,
-            ),
-            stderr: truncate_output_lines(
-                String::from_utf8_lossy(&output.stderr).into_owned(),
-                output_line_limit,
-            ),
-            compile_failed: false,
-            exit_code: output.status.code(),
-            duration_ms: run_started.elapsed().as_millis(),
-            compile_duration_ms,
-            timed_out: false,
-        }),
-        Err(e) if e == "__TIMEOUT__" => Ok(failed(
-            "运行超时".into(),
-            run_started,
-            true,
-            compile_duration_ms,
-        )),
-        Err(e) => Ok(failed(e, run_started, false, compile_duration_ms)),
-    }
-}
-
-async fn run_prepared_code(
-    language: String,
-    source: PathBuf,
-    workdir: PathBuf,
-    input: String,
-    run_limit: Duration,
-    output_line_limit: usize,
-    compile_duration_ms: u128,
-    python_runtime: String,
-    java_runtime: String,
-) -> RunResult {
-    let run_started = Instant::now();
-    let command = match language.as_str() {
-        "cpp" => {
-            let mut command = Command::new(workdir.join(".acm-cph").join(CPH_EXECUTABLE_NAME));
-            command.current_dir(&workdir);
-            command
-        }
-        "python" => {
-            let mut command = Command::new(python_runtime);
-            command.arg(&source).current_dir(&workdir);
-            command
-        }
-        "java" => {
-            let mut command = Command::new(java_runtime);
-            command.args(["-cp", ".acm-cph", "Main"]).current_dir(&workdir);
-            command
-        }
-        _ => {
-            return failed(
-                format!("不支持的语言: {}", language),
-                run_started,
-                false,
-                compile_duration_ms,
-            )
-        }
-    };
-    match command_output(command, Some(&input), run_limit).await {
-        Ok(output) => RunResult {
-            success: output.status.success(),
-            stdout: truncate_output_lines(
-                String::from_utf8_lossy(&output.stdout).into_owned(),
-                output_line_limit,
-            ),
-            stderr: truncate_output_lines(
-                String::from_utf8_lossy(&output.stderr).into_owned(),
-                output_line_limit,
-            ),
-            compile_failed: false,
-            exit_code: output.status.code(),
-            duration_ms: run_started.elapsed().as_millis(),
-            compile_duration_ms,
-            timed_out: false,
-        },
-        Err(e) if e == "__TIMEOUT__" => {
-            failed("运行超时".into(), run_started, true, compile_duration_ms)
-        }
-        Err(e) => failed(e, run_started, false, compile_duration_ms),
-    }
-}
-
-/// 一次保存、编译源码，再以固定并发数运行整组测试点。
-/// 返回值始终与输入顺序一致，避免并发完成顺序影响前端测试点对应关系。
-#[tauri::command]
-pub async fn run_test_suite(
-    app: AppHandle,
-    platform: String,
-    problem_id: String,
-    language: String,
-    code: String,
-    inputs: Vec<String>,
-    timeout_ms: Option<u64>,
-    output_line_limit: Option<usize>,
-) -> Result<Vec<RunResult>, String> {
-    if inputs.is_empty() {
-        return Ok(Vec::new());
-    }
-    let source = draft_path(&app, &platform, &problem_id, None, &language)?;
-    if let Some(parent) = source.parent() {
-        tokio::fs::create_dir_all(parent)
-            .await
-            .map_err(|e| format!("创建工作目录失败: {}", e))?;
-    }
-    tokio::fs::write(&source, &code)
-        .await
-        .map_err(|e| format!("保存代码失败: {}", e))?;
-    let workdir = source
-        .parent()
-        .unwrap_or_else(|| Path::new("."))
-        .to_path_buf();
-    let mut compile_duration_ms = 0;
-    let compile_error = match language.as_str() {
-        "cpp" => {
-            let executable = cph_executable(&workdir)?;
-            let mut compile = Command::new(data_center::tool_command(&app, "cppCompiler", "g++"));
-            compile
-                .arg(data_center::cpp_standard_flag(&app))
-                .args(["-O2", "-pipe"])
-                .arg(&source)
-                .arg("-o")
-                .arg(&executable)
-                .current_dir(&workdir);
-            let started = Instant::now();
-            let outcome = command_output(compile, None, Duration::from_secs(30)).await;
-            compile_duration_ms = started.elapsed().as_millis();
-            match outcome {
-                Ok(output) if output.status.success() => None,
-                Ok(output) => Some((String::from_utf8_lossy(&output.stderr).into_owned(), false)),
-                Err(e) => Some((
-                    if e == "__TIMEOUT__" {
-                        "编译超时".into()
-                    } else {
-                        e.clone()
-                    },
-                    e == "__TIMEOUT__",
-                )),
-            }
-        }
-        "java" => {
-            let java_source = cph_executable(&workdir)?.with_file_name("Main.java");
-            tokio::fs::copy(&source, &java_source)
-                .await
-                .map_err(|e| format!("准备 Java 源码失败: {}", e))?;
-            let mut compile =
-                Command::new(data_center::tool_command(&app, "javaCompiler", "javac"));
-            compile.arg(&java_source).args(["-d", ".acm-cph"]).current_dir(&workdir);
-            let started = Instant::now();
-            let outcome = command_output(compile, None, Duration::from_secs(30)).await;
-            compile_duration_ms = started.elapsed().as_millis();
-            match outcome {
-                Ok(output) if output.status.success() => None,
-                Ok(output) => Some((String::from_utf8_lossy(&output.stderr).into_owned(), false)),
-                Err(e) => Some((
-                    if e == "__TIMEOUT__" {
-                        "编译超时".into()
-                    } else {
-                        e.clone()
-                    },
-                    e == "__TIMEOUT__",
-                )),
-            }
-        }
-        "python" => None,
-        _ => return Err(format!("不支持的语言: {}", language)),
-    };
-    if let Some((message, timed_out)) = compile_error {
-        return Ok(inputs
-            .into_iter()
-            .map(|_| RunResult {
-                success: false,
-                stdout: String::new(),
-                stderr: message.clone(),
-                compile_failed: true,
-                exit_code: None,
-                duration_ms: compile_duration_ms,
-                compile_duration_ms,
-                timed_out,
-            })
-            .collect());
-    }
-
-    let run_limit = Duration::from_millis(timeout_ms.unwrap_or(5000).clamp(500, 30000));
-    let output_line_limit = output_line_limit.unwrap_or(300).clamp(1, 10_000);
-    let python_runtime = data_center::tool_command(&app, "pythonInterpreter", "python");
-    let java_runtime = data_center::tool_command(&app, "javaRuntime", "java");
-    let semaphore = std::sync::Arc::new(Semaphore::new(4));
-    let mut tasks = JoinSet::new();
-    for (index, input) in inputs.into_iter().enumerate() {
-        let semaphore = semaphore.clone();
-        let language = language.clone();
-        let source = source.clone();
-        let workdir = workdir.clone();
-        let python_runtime = python_runtime.clone();
-        let java_runtime = java_runtime.clone();
-        tasks.spawn(async move {
-            let _permit = semaphore
-                .acquire_owned()
-                .await
-                .expect("test semaphore stays open");
-            let result = run_prepared_code(
-                language,
-                source,
-                workdir,
-                input,
-                run_limit,
-                output_line_limit,
-                compile_duration_ms,
-                python_runtime,
-                java_runtime,
-            )
-            .await;
-            (index, result)
-        });
-    }
-    let mut results = Vec::new();
-    while let Some(item) = tasks.join_next().await {
-        results.push(item.map_err(|e| format!("运行测试点任务失败: {}", e))?);
-    }
-    results.sort_by_key(|(index, _)| *index);
-    Ok(results.into_iter().map(|(_, result)| result).collect())
-}
-
-const PYTHON_DEBUG_RUNNER: &str = r#"import io, json, runpy, sys, traceback
-source, input_path, raw_lines = sys.argv[1], sys.argv[2], sys.argv[3]
-breakpoints = {int(x) for x in raw_lines.split(',') if x}
-snapshots = []
-program_out, program_err = io.StringIO(), io.StringIO()
-stop_at_first_line = not breakpoints
-stopped_at_first_line = False
-
-def safe_repr(value):
-    try:
-        text = repr(value)
-        return text if len(text) <= 500 else text[:500] + '…'
-    except Exception as exc:
-        return '<repr failed: %s>' % exc
-
-def tracer(frame, event, arg):
-    global stopped_at_first_line
-    should_stop = frame.f_lineno in breakpoints or (stop_at_first_line and not stopped_at_first_line)
-    if event == 'line' and frame.f_code.co_filename == source and should_stop:
-        stopped_at_first_line = True
-        snapshots.append({
-            'line': frame.f_lineno,
-            'function': frame.f_code.co_name,
-            'locals': {key: safe_repr(value) for key, value in frame.f_locals.items() if not key.startswith('__')},
-            'stack': [f'{item.name} ({item.filename}:{item.lineno})' for item in traceback.extract_stack(frame)[-8:]],
-        })
-    return tracer
-
-error = ''
-old_in, old_out, old_err = sys.stdin, sys.stdout, sys.stderr
-try:
-    sys.stdin = open(input_path, 'r', encoding='utf-8')
-    sys.stdout, sys.stderr = program_out, program_err
-    sys.settrace(tracer)
-    runpy.run_path(source, run_name='__main__')
-except SystemExit as exc:
-    if exc.code not in (None, 0): error = f'Program exited with {exc.code}'
-except BaseException:
-    error = traceback.format_exc()
-finally:
-    sys.settrace(None)
-    sys.stdin, sys.stdout, sys.stderr = old_in, old_out, old_err
-
-print(json.dumps({'snapshots': snapshots, 'stdout': program_out.getvalue(), 'stderr': program_err.getvalue(), 'error': error}, ensure_ascii=True))
-"#;
-
-fn debug_failure(
-    adapter: &str,
-    message: String,
-    started: Instant,
-    diagnostic: Option<String>,
-) -> DebugResult {
-    DebugResult {
-        success: false,
-        adapter: adapter.into(),
-        output: String::new(),
-        stdout: String::new(),
-        stderr: message,
-        duration_ms: started.elapsed().as_millis(),
-        diagnostic,
-    }
-}
-
-fn gdb_script(executable: &Path, source: &Path, input_path: &Path, breakpoints: &[u32]) -> String {
-    // All files live in GDB's ASCII-only cache directory. Referencing only
-    // filenames also avoids MinGW GDB misparsing spaces, brackets and Unicode.
-    let source = source
-        .file_name()
-        .unwrap_or(source.as_os_str())
-        .to_string_lossy();
-    let input = input_path
-        .file_name()
-        .unwrap_or(input_path.as_os_str())
-        .to_string_lossy();
-    let executable = executable
-        .file_name()
-        .unwrap_or(executable.as_os_str())
-        .to_string_lossy();
-    let mut script = format!(
-        "set pagination off\nset print pretty on\nfile \"{}\"\n",
-        executable
-    );
-    if breakpoints.is_empty() {
-        script.push_str("break main\ncommands\nsilent\nprintf \"\\n=== BREAKPOINT main ===\\n\"\ninfo locals\nbt 8\ncontinue\nend\n");
-    } else {
-        for line in breakpoints {
-            script.push_str(&format!("break \"{}\":{}\ncommands\nsilent\nprintf \"\\n=== BREAKPOINT line {} ===\\n\"\ninfo locals\nbt 8\ncontinue\nend\n", source, line, line));
-        }
-    }
-    script.push_str(&format!("run < \"{}\"\nquit\n", input));
-    script
-}
-
-fn gdb_command(executable: &str, script_path: &Path, workdir: &Path) -> Command {
-    let mut gdb = Command::new(executable);
-    gdb.args(["--batch", "--quiet", "-x"])
-        .arg(script_path.file_name().unwrap_or(script_path.as_os_str()))
-        .current_dir(workdir);
-    gdb
-}
-
-#[tauri::command]
-pub async fn debug_code(
-    app: AppHandle,
-    platform: String,
-    problem_id: String,
-    language: String,
-    code: String,
-    input: String,
-    breakpoints: Vec<u32>,
-) -> Result<DebugResult, String> {
-    let started = Instant::now();
-    let source = draft_path(&app, &platform, &problem_id, None, &language)?;
-    let workdir = source
-        .parent()
-        .ok_or_else(|| "无法定位调试目录".to_string())?;
-    tokio::fs::create_dir_all(workdir)
-        .await
-        .map_err(|e| format!("创建调试目录失败: {}", e))?;
-    tokio::fs::write(&source, &code)
-        .await
-        .map_err(|e| format!("保存调试代码失败: {}", e))?;
-    let input_path = workdir.join("debug-input.txt");
-    tokio::fs::write(&input_path, &input)
-        .await
-        .map_err(|e| format!("保存调试输入失败: {}", e))?;
-    let active_breakpoints = breakpoints;
-
-    match language.as_str() {
-        "cpp" => {
-            let gdb_workdir = app
-                .path()
-                .app_cache_dir()
-                .map_err(|e| format!("无法定位调试缓存目录: {e}"))?
-                .join("debug-workspace")
-                .join("cpp");
-            tokio::fs::create_dir_all(&gdb_workdir)
-                .await
-                .map_err(|e| format!("创建 GDB 调试目录失败: {e}"))?;
-            let debug_source = gdb_workdir.join("main.cpp");
-            let debug_input = gdb_workdir.join("debug-input.txt");
-            tokio::fs::write(&debug_source, &code)
-                .await
-                .map_err(|e| format!("准备 GDB 源码失败: {e}"))?;
-            tokio::fs::write(&debug_input, &input)
-                .await
-                .map_err(|e| format!("准备 GDB 输入失败: {e}"))?;
-            let executable = gdb_workdir.join("debug-main.exe");
-            let mut compile = Command::new(data_center::tool_command(&app, "cppCompiler", "g++"));
-            compile
-                .arg(data_center::cpp_standard_flag(&app))
-                .args(["-g", "-O0", "-fno-omit-frame-pointer"])
-                .arg(&debug_source)
-                .arg("-o")
-                .arg(&executable)
-                .current_dir(&gdb_workdir);
-            match command_output(compile, None, Duration::from_secs(30)).await {
-                Ok(output) if output.status.success() => {}
-                Ok(output) => {
-                    return Ok(debug_failure(
-                        "gdb",
-                        String::from_utf8_lossy(&output.stderr).into_owned(),
-                        started,
-                        None,
-                    ))
-                }
-                Err(e) => return Ok(debug_failure("gdb", e, started, None)),
-            }
-            let script_path = gdb_workdir.join("acm-debug.gdb");
-            tokio::fs::write(
-                &script_path,
-                gdb_script(
-                    &executable,
-                    &debug_source,
-                    &debug_input,
-                    &active_breakpoints,
-                ),
-            )
-            .await
-            .map_err(|e| format!("准备 GDB 脚本失败: {}", e))?;
-            let gdb_executable = data_center::tool_command(&app, "cppDebugger", "gdb");
-            let gdb = gdb_command(&gdb_executable, &script_path, &gdb_workdir);
-            match command_output(gdb, None, Duration::from_secs(30)).await {
-                Ok(output) => Ok(DebugResult { success: output.status.success(), adapter: "gdb".into(), output: String::from_utf8_lossy(&output.stdout).into_owned(), stdout: String::new(), stderr: String::from_utf8_lossy(&output.stderr).into_owned(), duration_ms: started.elapsed().as_millis(), diagnostic: None }),
-                Err(e) if e.contains("未找到") => Ok(debug_failure("gdb", e, started, Some("请安装 GDB 并加入 PATH；Windows 可使用 MinGW-w64，Linux 使用系统包管理器。".into()))),
-                Err(e) => Ok(debug_failure("gdb", e, started, None)),
-            }
-        }
-        "python" => {
-            let runner = workdir.join("acm_python_debugger.py");
-            tokio::fs::write(&runner, PYTHON_DEBUG_RUNNER)
-                .await
-                .map_err(|e| format!("准备 Python 调试器失败: {}", e))?;
-            let lines = active_breakpoints
-                .iter()
-                .map(u32::to_string)
-                .collect::<Vec<_>>()
-                .join(",");
-            let mut command = Command::new(data_center::tool_command(
-                &app,
-                "pythonInterpreter",
-                "python",
-            ));
-            command
-                .arg(&runner)
-                .arg(&source)
-                .arg(&input_path)
-                .arg(lines)
-                .current_dir(workdir);
-            match command_output(command, None, Duration::from_secs(30)).await {
-                Ok(output) if output.status.success() => {
-                    let raw = String::from_utf8_lossy(&output.stdout).into_owned();
-                    let parsed: serde_json::Value = serde_json::from_str(raw.trim())
-                        .map_err(|e| format!("解析 Python 调试结果失败: {}", e))?;
-                    let snapshots = serde_json::to_string_pretty(
-                        parsed.get("snapshots").unwrap_or(&serde_json::Value::Null),
-                    )
-                    .unwrap_or_default();
-                    let error = parsed
-                        .get("error")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("")
-                        .to_string();
-                    Ok(DebugResult {
-                        success: error.is_empty(),
-                        adapter: "python-trace".into(),
-                        output: snapshots,
-                        stdout: parsed
-                            .get("stdout")
-                            .and_then(|v| v.as_str())
-                            .unwrap_or("")
-                            .into(),
-                        stderr: format!(
-                            "{}{}",
-                            parsed.get("stderr").and_then(|v| v.as_str()).unwrap_or(""),
-                            error
-                        ),
-                        duration_ms: started.elapsed().as_millis(),
-                        diagnostic: None,
-                    })
-                }
-                Ok(output) => Ok(debug_failure(
-                    "python-trace",
-                    String::from_utf8_lossy(&output.stderr).into_owned(),
-                    started,
-                    None,
-                )),
-                Err(e) => Ok(debug_failure(
-                    "python-trace",
-                    e,
-                    started,
-                    Some("请安装 Python 3 并确保 python 命令已加入 PATH。".into()),
-                )),
-            }
-        }
-        "java" => {
-            let java_source = workdir.join("Main.java");
-            tokio::fs::copy(&source, &java_source)
-                .await
-                .map_err(|e| format!("准备 Java 调试源码失败: {}", e))?;
-            let mut compile =
-                Command::new(data_center::tool_command(&app, "javaCompiler", "javac"));
-            compile.args(["-g", "Main.java"]).current_dir(workdir);
-            match command_output(compile, None, Duration::from_secs(30)).await {
-                Ok(output) if output.status.success() => {}
-                Ok(output) => {
-                    return Ok(debug_failure(
-                        "jdb",
-                        String::from_utf8_lossy(&output.stderr).into_owned(),
-                        started,
-                        None,
-                    ))
-                }
-                Err(e) => {
-                    return Ok(debug_failure(
-                        "jdb",
-                        e,
-                        started,
-                        Some("请安装完整 JDK（不是仅 JRE）并将 javac/jdb 加入 PATH。".into()),
-                    ))
-                }
-            }
-            let mut commands = String::new();
-            if active_breakpoints.is_empty() {
-                commands.push_str("stop in Main.main\n");
-            } else {
-                for line in &active_breakpoints {
-                    commands.push_str(&format!("stop at Main:{}\n", line));
-                }
-            }
-            commands.push_str("run\nlocals\nwhere\ncont\nexit\n");
-            let mut jdb = Command::new(data_center::tool_command(&app, "javaDebugger", "jdb"));
-            jdb.args(["-classpath", ".", "Main"]).current_dir(workdir);
-            match command_output(jdb, Some(&commands), Duration::from_secs(30)).await {
-                Ok(output) => Ok(DebugResult { success: output.status.success(), adapter: "jdb".into(), output: String::from_utf8_lossy(&output.stdout).into_owned(), stdout: String::new(), stderr: String::from_utf8_lossy(&output.stderr).into_owned(), duration_ms: started.elapsed().as_millis(), diagnostic: Some("JDB 批处理模式当前适合检查断点局部变量；需要交互输入的程序建议先用本地运行验证输入。".into()) }),
-                Err(e) => Ok(debug_failure("jdb", e, started, Some("未找到 JDB。请安装完整 JDK，并将 JDK 的 bin 目录加入 PATH。".into()))),
-            }
-        }
-        _ => Err(format!("不支持的调试语言: {}", language)),
-    }
-}
-
 #[cfg(test)]
 mod debug_tests {
+    #[test]
+    fn custom_learning_examples_keep_coupled_paths_and_existing_work() {
+        let root = temp_test_dir("custom-learning-plan");
+        std::fs::create_dir_all(&root).unwrap();
+        let segments = vec!["自建学习计划".into(), "我的计划-12345678".into(), "数据处理-12345678".into(), "均值归一化-12345678".into()];
+        let solution = ensure_custom_learning_example(&root, &segments, "def answer(): pass", "assert True", None).unwrap();
+        assert!(solution.ends_with("均值归一化-12345678/教程例题/solution.py"));
+        assert_eq!(std::fs::read_to_string(solution.parent().unwrap().join("check.py")).unwrap(), "assert True");
+        std::fs::write(&solution,"# user code").unwrap();
+        ensure_custom_learning_example(&root, &segments, "# new template", "assert False", None).unwrap();
+        assert_eq!(std::fs::read_to_string(&solution).unwrap(), "# user code");
+        assert_eq!(std::fs::read_to_string(solution.parent().unwrap().join("check.py")).unwrap(), "assert True");
+        assert!(ensure_custom_learning_example(&root, &["..".into()], "", "", None).is_err());
+        let resolved = std::fs::canonicalize(&root).unwrap();
+        assert!(resolved.starts_with(std::fs::canonicalize(std::env::temp_dir()).unwrap()));
+        std::fs::remove_dir_all(resolved).unwrap();
+    }
     use super::*;
     use std::fs;
+
+    #[test]
+    fn learning_example_has_two_scripts_and_preserves_both_on_reopen() {
+        let root = temp_test_dir("learning-example-scripts");
+        let path = ensure_learning_example(&root, "tensor-create", "# TODO\n", "# checks\n", None, None).unwrap();
+        assert_eq!(path.file_name().unwrap(), "solution.py");
+        assert_eq!(path.parent().unwrap().file_name().unwrap(), "教程例题");
+        let check = path.parent().unwrap().join("check.py");
+        assert_eq!(fs::read_to_string(&check).unwrap(), "# checks\n");
+        fs::write(&path, "# my answer\n").unwrap();
+        fs::write(&check, "# my checks\n").unwrap();
+        ensure_learning_example(&root, "tensor-create", "# replacement", "# replacement", None, None).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "# my answer\n");
+        assert_eq!(fs::read_to_string(&check).unwrap(), "# my checks\n");
+        assert!(ensure_learning_example(&root, "../escape", "", "", None, None).is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn learning_example_copies_legacy_implementation_without_removing_original() {
+        let root = temp_test_dir("learning-example-migration");
+        let legacy = root.join("tensor_create.py");
+        fs::write(&legacy, "# existing answer\n").unwrap();
+        let path = ensure_learning_example(&root, "tensor-create", "# TODO", "# check", Some(&legacy.to_string_lossy()), None).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), "# existing answer\n");
+        assert_eq!(fs::read_to_string(root.join(TENSOR_MODULE_DIRECTORY).join("01 Tensor 创建与类型").join("tensor_create.py")).unwrap(), "# existing answer\n");
+        assert!(path.parent().unwrap().join("check.py").is_file());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn learning_example_moves_only_exact_template_checks_out_of_solution() {
+        let root = temp_test_dir("learning-example-cleanup");
+        let validation = "x = make_tensor()\nassert x.shape == (2, 3)\nprint(\"检查通过\")";
+        let implementation = "import torch\n\ndef make_tensor():\n    return torch.ones(2, 3)\n";
+        let old = format!("{implementation}\n{validation}\n");
+        let source = root.join("tensor_create.py");
+        fs::write(&source, old).unwrap();
+        let path = ensure_learning_example(&root, "tensor-create", "# TODO", "# new checks", None, Some(validation)).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), implementation);
+        fs::write(&path, format!("{implementation}\n{validation}\n")).unwrap();
+        ensure_learning_example(&root, "tensor-create", "# TODO", "# new checks", None, Some(validation)).unwrap();
+        assert_eq!(fs::read_to_string(&path).unwrap(), implementation);
+        let custom = format!("{implementation}\n{validation}\n# my extra notes\n");
+        assert_eq!(remove_legacy_example_checks(&custom, Some(validation)), custom);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn learning_exercise_reopens_existing_work_and_rejects_path_escape() {
+        let root = temp_test_dir("learning-exercise");
+        let path = ensure_learning_source(&root, "tensor-create", "# skeleton").unwrap();
+        assert_eq!(path.parent().unwrap().file_name().unwrap(), "01 Tensor 创建与类型");
+        fs::write(&path, "# my completed implementation").unwrap();
+        assert_eq!(ensure_learning_source(&root, "tensor-create", "# replacement").unwrap(), path);
+        assert_eq!(fs::read_to_string(&path).unwrap(), "# my completed implementation");
+        assert!(ensure_learning_source(&root, "../escape", "").is_err());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn research_layout_migrates_legacy_exercises_without_changing_their_contents() {
+        let root = temp_test_dir("research-layout-migration");
+        let legacy = root.join("tensor_create.py");
+        fs::write(&legacy, "# my edited answer\n").unwrap();
+        let layout = organize_research_workspace_in(&root, None).unwrap();
+        let target = root.join(TENSOR_MODULE_DIRECTORY).join("01 Tensor 创建与类型").join("tensor_create.py");
+        assert_eq!(layout.moves.len(), 1);
+        assert_eq!(layout.moves[0].new_path, target.to_string_lossy());
+        assert_eq!(fs::read_to_string(&target).unwrap(), "# my edited answer\n");
+        assert!(!legacy.exists());
+        assert!(source_metadata_path(&target).exists());
+        assert!(root.join(TENSOR_MODULE_DIRECTORY).join("06 一次参数更新").is_dir());
+        assert!(organize_research_workspace_in(&root, None).unwrap().moves.is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn research_layout_keeps_both_files_when_destination_already_exists() {
+        let root = temp_test_dir("research-layout-collision");
+        let folder = root.join(TENSOR_MODULE_DIRECTORY).join("01 Tensor 创建与类型");
+        fs::create_dir_all(&folder).unwrap();
+        let destination = folder.join("tensor_create.py");
+        fs::write(&destination, "# existing lesson\n").unwrap();
+        fs::write(root.join("tensor_create.py"), "# separate legacy answer\n").unwrap();
+        let layout = organize_research_workspace_in(&root, None).unwrap();
+        assert_eq!(layout.moves.len(), 1);
+        assert_ne!(layout.moves[0].new_path, destination.to_string_lossy());
+        assert_eq!(fs::read_to_string(&destination).unwrap(), "# existing lesson\n");
+        assert_eq!(fs::read_to_string(&layout.moves[0].new_path).unwrap(), "# separate legacy answer\n");
+        fs::remove_dir_all(root).unwrap();
+    }
 
     fn temp_test_dir(name: &str) -> PathBuf {
         let path = std::env::temp_dir().join(format!("acm-helper-{}-{}", name, std::process::id()));
@@ -3201,14 +2828,11 @@ mod debug_tests {
         fs::write(root.join("main.exe"), "binary").unwrap();
         fs::write(root.join("main.cpp"), "int main() {}").unwrap();
         ensure_workspace_bindings(&root.join("main.cpp")).unwrap();
-        fs::create_dir(root.join(".acm-cph")).unwrap();
-        fs::write(root.join(".acm-cph/main.exe"), "cph binary").unwrap();
         fs::write(root.join("solution.exe"), "user binary").unwrap();
         fs::write(root.join("data.in"), "input").unwrap();
         assert_eq!(collect_workspace_entries(&root).len(), 4);
         let visible = collect_workspace_entries_bounded(&root, 0, &mut 10_000, true);
         assert_eq!(visible.len(), 5);
-        assert!(!visible.iter().any(|entry| entry.name == ".acm-cph"));
         assert!(visible.iter().any(|entry| entry.name == "solution.exe"));
         assert!(visible.iter().any(|entry| entry.name == ".gitignore"));
         assert!(!visible
@@ -3217,25 +2841,6 @@ mod debug_tests {
         let bounded = collect_workspace_entries_bounded(&root, 0, &mut 1, true);
         assert_eq!(bounded.len(), 1);
         let _ = fs::remove_dir_all(root);
-    }
-
-    #[tokio::test]
-    async fn cph_runs_hidden_main_without_overwriting_user_executable() {
-        let root = temp_test_dir("cph-hidden-output");
-        let source = root.join("solution.cpp");
-        fs::write(&source, "#include <iostream>\nint main(){int x;std::cin>>x;std::cout<<x+1;}").unwrap();
-        let user_executable = root.join("main.exe");
-        fs::write(&user_executable, "user-owned executable").unwrap();
-        let executable = cph_executable(&root).unwrap();
-        let mut compile = Command::new("g++");
-        compile.arg(&source).arg("-o").arg(&executable).current_dir(&root);
-        assert!(command_output(compile, None, Duration::from_secs(30)).await.unwrap().status.success());
-        let result = run_prepared_code("cpp".into(), source, root.clone(), "41\n".into(), Duration::from_secs(5), 100, 0, "python".into(), "java".into()).await;
-        assert!(result.success);
-        assert_eq!(result.stdout.trim(), "42");
-        assert_eq!(fs::read_to_string(user_executable).unwrap(), "user-owned executable");
-        assert!(!collect_workspace_entries(&root).iter().any(|entry| entry.name == ".acm-cph"));
-        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -3415,105 +3020,32 @@ mod debug_tests {
     }
 
     #[test]
-    fn python_debugger_captures_locals() {
-        let dir = temp_test_dir("python-debug");
-        let source = dir.join("main.py");
-        let input = dir.join("input.txt");
-        let runner = dir.join("runner.py");
-        fs::write(&source, "x = 2\ny = 3\nz = x + y\nprint(z)\n").unwrap();
-        fs::write(&input, "").unwrap();
-        fs::write(&runner, PYTHON_DEBUG_RUNNER).unwrap();
-        let output = std::process::Command::new("python")
-            .arg(&runner)
-            .arg(&source)
-            .arg(&input)
-            .arg("3")
-            .output()
-            .unwrap();
-        assert!(
-            output.status.success(),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        let body: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-        assert_eq!(body["stdout"], "5\n");
-        assert_eq!(body["snapshots"][0]["line"], 3);
-        assert_eq!(body["snapshots"][0]["locals"]["x"], "2");
-        let _ = fs::remove_dir_all(dir);
+    fn plan_workspace_uses_name_and_rejects_collisions_and_escape() {
+        let root = temp_test_dir("plan-workspace");
+        let folder = ensure_plan_workspace(&root,"user-plan:first","时间序列").unwrap();
+        assert_eq!(folder.file_name().unwrap(), "时间序列");
+        assert_eq!(ensure_plan_workspace(&root,"user-plan:first","时间序列").unwrap(), folder);
+        std::fs::write(folder.join("solution.py"), "user code").unwrap();
+        assert!(ensure_plan_workspace(&root,"user-plan:other","时间序列").is_err());
+        assert!(ensure_plan_workspace(&root,"user-plan:first","../escape").is_err());
+        assert_eq!(std::fs::read_to_string(folder.join("solution.py")).unwrap(), "user code");
+        let source = ensure_custom_learning_example(&folder,&["模块".into(),"知识点".into()],"starter","assert True",None).unwrap();
+        assert!(source.starts_with(&folder));
+        assert!(source.parent().unwrap().join("check.py").exists());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
-    fn gdb_debugger_captures_breakpoint() {
-        let dir = temp_test_dir("gdb-debug");
-        let source = dir.join("main.cpp");
-        let input = dir.join("input.txt");
-        let executable = dir.join("main.exe");
-        fs::write(&source, "#include <iostream>\nint main() {\n int a, b;\n std::cin >> a >> b;\n int sum = a + b;\n std::cout << sum << '\\n';\n return 0;\n}\n").unwrap();
-        fs::write(&input, "2 3\n").unwrap();
-        let compile = std::process::Command::new("g++")
-            .args(["-g", "-O0"])
-            .arg(&source)
-            .arg("-o")
-            .arg(&executable)
-            .output()
-            .unwrap();
-        assert!(
-            compile.status.success(),
-            "{}",
-            String::from_utf8_lossy(&compile.stderr)
-        );
-        let script = dir.join("debug.gdb");
-        fs::write(&script, gdb_script(&executable, &source, &input, &[5])).unwrap();
-        let runtime = tokio::runtime::Runtime::new().unwrap();
-        let output = runtime
-            .block_on(command_output(
-                gdb_command("gdb", &script, &dir),
-                None,
-                Duration::from_secs(20),
-            ))
-            .unwrap();
-        let text = String::from_utf8_lossy(&output.stdout);
-        assert!(text.contains("=== BREAKPOINT line 5 ==="), "{}", text);
-        assert!(text.contains("a = 2"), "{}", text);
-        let _ = fs::remove_dir_all(dir);
+    fn tutorial_assets_preserve_bytes_and_never_overwrite_or_escape() {
+        let root = temp_test_dir("tutorial-asset");
+        let bytes = b"BM\0\x01\x02";
+        let path = write_tutorial_asset(&root, "图片样例.bmp", bytes).unwrap();
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+        assert!(write_tutorial_asset(&root, "图片样例.bmp", b"changed").is_err());
+        assert!(write_tutorial_asset(&root, "../outside.py", b"bad").is_err());
+        assert!(write_tutorial_asset(&root, "file.exe", b"bad").is_err());
+        assert!(write_tutorial_asset(&root, "large.txt", &vec![0; 1024 * 1024 + 1]).is_err());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
-    #[test]
-    fn gdb_without_user_breakpoints_stops_at_main() {
-        let dir = temp_test_dir("gdb-main");
-        let script = gdb_script(
-            &dir.join("main.exe"),
-            &dir.join("main.cpp"),
-            &dir.join("input.txt"),
-            &[],
-        );
-        assert!(script.contains("break main\ncommands"));
-        assert!(!script.contains(":1\ncommands"));
-        let _ = fs::remove_dir_all(dir);
-    }
-
-    #[test]
-    fn gdb_script_uses_only_ascii_workspace_filenames() {
-        let root = Path::new(r#"C:\solutions\P1284 [USACO02FEB] 中文题目"#);
-        let script = gdb_script(
-            &root.join("debug-main.exe"),
-            &root.join("main.cpp"),
-            &root.join("debug-input.txt"),
-            &[7],
-        );
-        assert!(script.contains("file \"debug-main.exe\""));
-        assert!(script.contains("break \"main.cpp\":7"));
-        assert!(script.contains("run < \"debug-input.txt\""));
-        assert!(!script.contains("USACO02FEB"));
-        assert!(!script.contains("中文题目"));
-    }
-
-    #[test]
-    fn truncates_run_output_to_the_first_configured_lines() {
-        assert_eq!(truncate_output_lines("a\nb\n".into(), 2), "a\nb\n");
-        assert_eq!(
-            truncate_output_lines("a\nb\nc\nd".into(), 3),
-            "[Truncated]\na\nb\nc"
-        );
-    }
 }

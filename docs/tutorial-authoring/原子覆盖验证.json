@@ -1,0 +1,26 @@
+[
+  {
+    "chapter": "01-文件与路径",
+    "expected": 7,
+    "indexed": 7,
+    "missing": []
+  },
+  {
+    "chapter": "02-Python基础",
+    "expected": 49,
+    "indexed": 49,
+    "missing": []
+  },
+  {
+    "chapter": "03-基础运算",
+    "expected": 10,
+    "indexed": 10,
+    "missing": []
+  },
+  {
+    "chapter": "04-Tensor创建",
+    "expected": 25,
+    "indexed": 25,
+    "missing": []
+  }
+]

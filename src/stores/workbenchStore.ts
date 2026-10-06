@@ -1,14 +1,14 @@
+import { useTextFileStore, textPathKey } from './textFileStore'
 import { computed, reactive, ref, watch } from 'vue'
-import { defineStore } from 'pinia'
+import { acceptHMRUpdate, defineStore } from 'pinia'
 import { invoke } from '@tauri-apps/api/core'
 import type { DraftFileInfo, Language, Platform, Problem } from '../types'
 import { getDataCenterValue, saveDataCenterValue } from '../dataCenter'
 import { useProblemStore } from './problemStore'
 import { useNoteStore } from './noteStore'
 
-export type ActivityId = 'problems' | 'files' | 'learning' | 'ai' | 'runner' | 'notes'
-export type RunnerTool = 'tests' | 'submission' | 'debugger'
-export type WorkbenchTabKind = 'code' | 'statement' | 'problem-note' | 'ai' | 'learning' | 'notes'
+export type ActivityId = 'problems' | 'files' | 'learning' | 'practice' | 'ai' | 'notes' | 'papers'
+export type WorkbenchTabKind = 'text' | 'code' | 'statement' | 'problem-note' | 'ai' | 'learning' | 'practice' | 'notes' | 'paper' | 'practice-set'
 
 export interface WorkbenchContextRef {
   kind: 'problem' | 'local-file'
@@ -22,6 +22,9 @@ export interface WorkbenchContextRef {
 }
 
 export interface WorkbenchTab {
+  practiceSetId?:string
+  path?:string
+  paperId?:string
   id: string
   kind: WorkbenchTabKind
   title: string
@@ -56,7 +59,6 @@ export type WorkbenchLayoutNode =
 interface PersistedWorkbenchState {
   version: 1
   activity: ActivityId
-  runnerTool: RunnerTool
   sidebarVisible: boolean
   sidebarWidth: number
   noteSidebarWidth: number
@@ -69,8 +71,7 @@ interface PersistedWorkbenchState {
 
 const DEFAULT_STATE: PersistedWorkbenchState = {
   version: 1,
-  activity: 'problems',
-  runnerTool: 'tests',
+  activity: 'files',
   sidebarVisible: true,
   sidebarWidth: 300,
   noteSidebarWidth: 290,
@@ -117,29 +118,29 @@ function normalizeLayout(value: unknown, groupIds: string[]): WorkbenchLayoutNod
 export function normalizeWorkbenchState(value: unknown): PersistedWorkbenchState {
   const saved = value as Partial<PersistedWorkbenchState> | null
   if (!saved || saved.version !== 1 || !Array.isArray(saved.groups)) return clone(DEFAULT_STATE)
-  const validTabKinds: WorkbenchTabKind[] = ['code', 'statement', 'problem-note', 'ai', 'learning', 'notes']
+  const validTabKinds: WorkbenchTabKind[] = ['text', 'code', 'statement', 'problem-note', 'ai', 'learning', 'practice', 'notes', 'paper', 'practice-set']
   const groups: EditorGroupState[] = saved.groups.slice(0, 12).filter(group => group && Array.isArray(group.tabs)).map((group, index) => ({
     id: typeof group.id === 'string' ? group.id : `group-${index + 1}`,
     tabs: group.tabs
       .filter(tab => tab && typeof tab.id === 'string' && validTabKinds.includes(tab.kind as WorkbenchTabKind))
-      .map(tab => ({ ...tab, loading: false, loadError: undefined })),
+      .map(tab => ({ ...tab, ...(tab.kind === 'learning' ? {id:'global:practice',kind:'practice' as const,title:'知识图谱与练习'} : {}), loading: false, loadError: undefined }))
+      .filter((tab,index,tabs)=>tabs.findIndex(item=>item.id===tab.id)===index),
     activeTabId: null as string | null,
   })).filter((group, index) => index === 0 || group.tabs.length > 0)
-  for (const group of groups) group.activeTabId = group.tabs.some(tab => tab.id === saved.groups?.find(item => item.id === group.id)?.activeTabId)
-    ? saved.groups?.find(item => item.id === group.id)?.activeTabId ?? null
-    : group.tabs[0]?.id ?? null
+  for (const group of groups) {
+    const previous=saved.groups?.find(item=>item.id===group.id)
+    const selected=previous?.tabs.find(tab=>tab.id===previous.activeTabId)
+    const activeId=selected?.kind==='learning'?'global:practice':previous?.activeTabId
+    group.activeTabId=group.tabs.some(tab=>tab.id===activeId)?activeId??null:group.tabs[0]?.id??null
+  }
   if (!groups.length) groups.push(clone(DEFAULT_STATE.groups[0]))
   const legacyActivity = String(saved.activity)
-  const runnerTool: RunnerTool = ['tests', 'submission', 'debugger'].includes(String(saved.runnerTool))
-    ? saved.runnerTool as RunnerTool
-    : ['tests', 'submission', 'debugger'].includes(legacyActivity) ? legacyActivity as RunnerTool : 'tests'
   const legacyLayout: WorkbenchLayoutNode = groups[1]
     ? { type: 'split', direction: 'horizontal', ratio: Math.min(75, Math.max(25, Number(saved.splitRatio) || 58)), first: { type: 'group', groupId: groups[0].id }, second: { type: 'group', groupId: groups[1].id } }
     : { type: 'group', groupId: groups[0].id }
   return {
     version: 1,
-    activity: legacyActivity === 'runner' || ['tests', 'submission', 'debugger'].includes(legacyActivity) ? 'runner' : ['problems', 'files'].includes(legacyActivity) ? legacyActivity as ActivityId : 'problems',
-    runnerTool,
+    activity: legacyActivity==='learning'?'practice':['files', 'practice', 'ai', 'notes', 'papers'].includes(legacyActivity) ? legacyActivity as ActivityId : 'files',
     sidebarVisible: saved.sidebarVisible !== false,
     sidebarWidth: Math.min(520, Math.max(220, Number(saved.sidebarWidth) || 300)),
     noteSidebarWidth: Math.min(520, Math.max(180, Number(saved.noteSidebarWidth) || 290)),
@@ -154,7 +155,6 @@ export function normalizeWorkbenchState(value: unknown): PersistedWorkbenchState
 export const useWorkbenchStore = defineStore('workbench', () => {
   const saved = normalizeWorkbenchState(getDataCenterValue('ui-workbench', DEFAULT_STATE))
   const activity = ref<ActivityId>(saved.activity)
-  const runnerTool = ref<RunnerTool>(saved.runnerTool)
   const sidebarVisible = ref(saved.sidebarVisible)
   const sidebarWidth = ref(saved.sidebarWidth)
   const noteSidebarWidth = ref(saved.noteSidebarWidth)
@@ -162,10 +162,16 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const terminalVisible = ref(false)
   const terminalRunMode = ref<'run' | 'compile-run'>('compile-run')
   const terminalRunning = ref(false)
-  const terminalRequest = ref({ sequence: 0, action: 'show' as 'show' | 'compile' | 'run' | 'run-existing' })
-  function openTerminal(action: 'show' | 'compile' | 'run' | 'run-existing' = 'show') {
+  const terminalCheckReports = ref<{sequence:number; title:string; path:string; status:'running'|'passed'|'failed'|'error'; output:string}[]>([])
+  let checkSequence = 0
+  function publishCheckReport(report: Omit<(typeof terminalCheckReports.value)[number], 'sequence'>) {
+    terminalCheckReports.value = [...terminalCheckReports.value.slice(-49), {...report, sequence:++checkSequence}]
+    openTerminal('check-output')
+  }
+  const terminalRequest = ref({ sequence: 0, action: 'show' as 'show' | 'compile' | 'run' | 'run-existing' | 'check-output', path: undefined as string | undefined })
+  function openTerminal(action: 'show' | 'compile' | 'run' | 'run-existing' | 'check-output' = 'show', path?: string) {
     terminalVisible.value = true
-    terminalRequest.value = { sequence: terminalRequest.value.sequence + 1, action }
+    terminalRequest.value = { sequence: terminalRequest.value.sequence + 1, action, path }
   }
   const splitRatio = ref(saved.splitRatio)
   const activeGroupId = ref(saved.activeGroupId)
@@ -179,7 +185,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   const activeTab = computed(() => activeGroup.value?.tabs.find(tab => tab.id === activeGroup.value.activeTabId) ?? null)
   const activeContext = computed(() => activeTab.value?.context ?? groups.flatMap(group => group.tabs).find(tab => tab.kind === 'code' && tab.context)?.context)
   function snapshot(): PersistedWorkbenchState {
-    return clone({ version: 1, activity: activity.value, runnerTool: runnerTool.value, sidebarVisible: sidebarVisible.value, sidebarWidth: sidebarWidth.value, noteSidebarWidth: noteSidebarWidth.value, bottomPanelHeight: bottomPanelHeight.value,
+    return clone({ version: 1, activity: activity.value, sidebarVisible: sidebarVisible.value, sidebarWidth: sidebarWidth.value, noteSidebarWidth: noteSidebarWidth.value, bottomPanelHeight: bottomPanelHeight.value,
       splitRatio: splitRatio.value, activeGroupId: activeGroupId.value, groups, layoutTree: layoutTree.value })
   }
   function queueSave() {
@@ -187,7 +193,7 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = setTimeout(() => void saveDataCenterValue('ui-workbench', snapshot()), 350)
   }
-  watch([activity, runnerTool, sidebarVisible, sidebarWidth, noteSidebarWidth, bottomPanelHeight, splitRatio, activeGroupId, groups, layoutTree], queueSave, { deep: true })
+  watch([activity, sidebarVisible, sidebarWidth, noteSidebarWidth, bottomPanelHeight, splitRatio, activeGroupId, groups, layoutTree], queueSave, { deep: true })
 
   function contextFromCurrent(): WorkbenchContextRef | null {
     const store = useProblemStore()
@@ -263,6 +269,13 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     group.activeTabId = tab.id
     activeGroupId.value = group.id
     return mountedTab
+  }
+
+  function openTextFile(path: string) {
+    const id = `text:${textPathKey(path)}`
+    const existing = groups.find(group => group.tabs.some(tab => tab.id === id))
+    if (existing) { void activateTab(existing.id, id); return }
+    addTab(groups[0], { id, kind: 'text', title: path.split(/[\\/]/).pop() || path, path })
   }
 
   function openCurrentCode() {
@@ -394,23 +407,22 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function openAi() {
     const context = contextFromCurrent() ?? undefined
     const target = context ? ensureSecondGroup() : activeGroup.value
-    addTab(target, { id: context ? 'following:ai' : 'global:ai', kind: 'ai', title: context ? `${context.problemId} · AI` : 'AI 辅助', context })
+    addTab(target, { id: context ? 'following:ai' : 'global:ai', kind: 'ai', title: context ? `${context.title} · AI` : 'AI 辅助', context })
   }
-  function openRunner(tool: RunnerTool = runnerTool.value) { runnerTool.value = tool; activity.value = 'runner'; sidebarVisible.value = true }
-  function openTests() { openRunner('tests') }
-  function openSubmission() { openRunner('submission') }
-  function openDebugger() { openRunner('debugger') }
   function preferredFeatureGroup() {
     return groups[0].tabs.some(tab => tab.kind === 'code') ? ensureSecondGroup() : activeGroup.value
   }
-  function openLearning() { addTab(preferredFeatureGroup(), { id: 'global:learning', kind: 'learning', title: '技能树与 VP' }) }
-  function openNotes() { addTab(preferredFeatureGroup(), { id: 'global:notes', kind: 'notes', title: '算法笔记本' }) }
+  // Compatibility for old links: tutorials are retained as data, but no longer exposed.
+  function openLearning() { activity.value='practice';sidebarVisible.value=true;addTab(preferredFeatureGroup(), { id: 'global:practice', kind: 'practice', title: '知识图谱与练习' }) }
+  function openPracticeSet(practiceSetId?:string,title='我的加练题单'){activity.value='practice';addTab(preferredFeatureGroup(),{id:practiceSetId?`practice-set:${practiceSetId}`:'global:practice-sets',kind:'practice-set',practiceSetId,title})}
+  function openPapers(paperId?:string,title='论文阅读') { activity.value='papers'; sidebarVisible.value=true; addTab(preferredFeatureGroup(), {id:paperId?`paper:${paperId}`:'global:papers',kind:'paper',title,paperId}) }
+  function openNotes() { addTab(preferredFeatureGroup(), { id: 'global:notes', kind: 'notes', title: '科研笔记本' }) }
 
   async function syncFollowingTabs(context: WorkbenchContextRef) {
     const followerTabs = groups.slice(1).flatMap(group => group.tabs).filter(tab => tab.id.startsWith('following:'))
     for (const tab of followerTabs) {
       tab.context = { ...context }
-      tab.title = `${context.problemId} · ${tab.kind === 'statement' ? '题面' : tab.kind === 'problem-note' ? '笔记' : 'AI'}`
+      tab.title = `${tab.kind === 'ai' ? context.title : context.problemId} · ${tab.kind === 'statement' ? '题面' : tab.kind === 'problem-note' ? '笔记' : 'AI'}`
       if (tab.kind === 'problem-note' && useProblemStore().currentProblem) await useNoteStore().openProblemNote(useProblemStore().currentProblem!)
     }
   }
@@ -461,11 +473,18 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     }
   }
 
-  function closeTab(groupId: string, tabId: string) {
+  function closeTab(groupId: string, tabId: string, force = false) {
     const group = groups.find(item => item.id === groupId)
     if (!group) return
     const index = group.tabs.findIndex(tab => tab.id === tabId)
     if (index < 0) return
+    const closing = group.tabs[index]
+    if (closing.kind === 'text' && closing.path) {
+      const files = useTextFileStore()
+      if (!force && (files.document(closing.path).saving || files.document(closing.path).loading)) return
+      if (!force && files.isDirty(closing.path) && !window.confirm(`“${closing.title}”尚未保存，关闭并放弃修改？`)) return
+      files.forget(closing.path)
+    }
     const wasActive = group.activeTabId === tabId
     group.tabs.splice(index, 1)
     if (wasActive) group.activeTabId = group.tabs[Math.min(index, group.tabs.length - 1)]?.id ?? null
@@ -504,7 +523,26 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   }
 
   function setActivity(next: ActivityId) {
-    if (next === 'learning') { openLearning(); return }
+    if(next==='learning')next='practice'
+    if (next === 'practice') {
+      if (activity.value === next) sidebarVisible.value = !sidebarVisible.value
+      else { activity.value = next; sidebarVisible.value = true }
+      if (sidebarVisible.value) {
+        addTab(preferredFeatureGroup(), { id: 'global:practice', kind: 'practice', title: '知识图谱与练习' })
+      }
+      return
+    }
+    if (next === 'papers') {
+      if(activity.value===next) sidebarVisible.value=!sidebarVisible.value
+      else { activity.value=next; sidebarVisible.value=true }
+      if(sidebarVisible.value){
+        const group=groups.find(g=>g.id===activeGroupId.value&&g.tabs.some(t=>t.kind==='paper'))??groups.find(g=>g.tabs.some(t=>t.kind==='paper'))
+        const tab=group?.tabs.find(t=>t.id===group.activeTabId&&t.kind==='paper')??group?.tabs.find(t=>t.kind==='paper')
+        if(group&&tab)void activateTab(group.id,tab.id)
+        else openPapers()
+      }
+      return
+    }
     if (next === 'ai') { openAi(); return }
     if (next === 'notes') { openNotes(); return }
     if (activity.value === next) sidebarVisible.value = !sidebarVisible.value
@@ -512,9 +550,19 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   }
 
   function workspacePathChanged(oldPath: string, newPath: string) {
+    useTextFileStore().move(oldPath, newPath)
     const normalize = (path: string) => path.replace(/\\/g, '/').toLowerCase()
     const old = normalize(oldPath)
     for (const group of groups) for (const tab of group.tabs) {
+      if (tab.kind === 'text' && tab.path) {
+        const old = normalize(oldPath)
+        if (normalize(tab.path) === old || normalize(tab.path).startsWith(`${old}/`)) {
+          const wasActive = group.activeTabId === tab.id
+          tab.path = `${newPath}${tab.path.slice(oldPath.length)}`; tab.id = `text:${textPathKey(tab.path)}`; tab.title = tab.path.split(/[\\/]/).pop() || tab.title
+          if (wasActive) group.activeTabId = tab.id
+        }
+        continue
+      }
       const path = tab.context?.path
       if (!path || (normalize(path) !== old && !normalize(path).startsWith(`${old}/`))) continue
       const next = `${newPath}${path.slice(oldPath.length)}`
@@ -532,8 +580,8 @@ export const useWorkbenchStore = defineStore('workbench', () => {
   function workspacePathRemoved(path: string) {
     const normalized = path.replace(/\\/g, '/').toLowerCase()
     for (const group of [...groups]) for (const tab of [...group.tabs]) {
-      const current = tab.context?.path?.replace(/\\/g, '/').toLowerCase()
-      if (current === normalized || current?.startsWith(`${normalized}/`)) closeTab(group.id, tab.id)
+      const current = (tab.kind === 'text' ? tab.path : tab.context?.path)?.replace(/\\/g, '/').toLowerCase()
+      if (current === normalized || current?.startsWith(`${normalized}/`)) closeTab(group.id, tab.id, true)
     }
   }
 
@@ -552,7 +600,9 @@ export const useWorkbenchStore = defineStore('workbench', () => {
     } finally { restoring.value = false }
   }
 
-  return { terminalVisible, terminalRequest, terminalRunMode, terminalRunning, openTerminal, activity, runnerTool, sidebarVisible, sidebarWidth, noteSidebarWidth, bottomPanelHeight, splitRatio, activeGroupId, groups, activeGroup, activeTab, activeContext, layoutTree,
-    setActivity, toggleSidebar, setSidebarWidth, setNoteSidebarWidth, setBottomPanelHeight, setSplitRatio, openProblem, openDraftFile, openCurrentCode, setCurrentLanguage, openStatement, openProblemNote, openAi, openRunner, openTests, openSubmission, openDebugger, openLearning, openNotes,
+  return { terminalCheckReports, publishCheckReport, terminalVisible, terminalRequest, terminalRunMode, terminalRunning, openTerminal, activity, sidebarVisible, sidebarWidth, noteSidebarWidth, bottomPanelHeight, splitRatio, activeGroupId, groups, activeGroup, activeTab, activeContext, layoutTree,
+    setActivity, toggleSidebar, setSidebarWidth, setNoteSidebarWidth, setBottomPanelHeight, setSplitRatio, openProblem, openDraftFile, openTextFile, openCurrentCode, setCurrentLanguage, openStatement, openProblemNote, openAi, openLearning, openNotes, openPapers,openPracticeSet,
     activateTab, closeTab, moveTab, restore, snapshot, workspacePathChanged, workspacePathRemoved }
 })
+
+if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useWorkbenchStore, import.meta.hot))

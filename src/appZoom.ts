@@ -5,6 +5,25 @@ export const DEFAULT_APP_ZOOM = 1
 export const MIN_APP_ZOOM = 0.5
 export const MAX_APP_ZOOM = 2
 export const APP_ZOOM_STEP = 0.1
+export const ZOOM_REGIONS = {
+  papers: '论文阅读', tutorial: '教程', exercise: '练习题面', code: '代码编辑器', skills: '技能树',
+  project: '训练项目', ai: 'AI 对话', notes: '笔记', terminal: '终端', sidebar: '左侧目录',
+} as const
+export type ZoomRegion = keyof typeof ZOOM_REGIONS
+export function isZoomRegion(value: unknown): value is ZoomRegion {
+  return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ZOOM_REGIONS, value)
+}
+export function normalizeRegionZoom(value: Partial<Record<ZoomRegion, unknown>> | undefined, legacy: unknown = 1): Record<ZoomRegion, number> {
+  return Object.fromEntries(Object.keys(ZOOM_REGIONS).map(region => [region, normalizeAppZoom(value?.[region as ZoomRegion] ?? legacy)])) as Record<ZoomRegion, number>
+}
+export function editorZoomRegion(kind?: string, nodeKind?: string): ZoomRegion | undefined {
+  if (kind === 'paper') return 'papers'
+  if (kind === 'learning') return 'tutorial'
+  if (kind === 'statement') return 'exercise'
+  if (kind === 'practice') return nodeKind === 'lesson' ? 'exercise' : nodeKind === 'project' ? 'project' : 'skills'
+  if (kind === 'problem-note') return 'notes'
+  return isZoomRegion(kind) ? kind : undefined
+}
 
 export function normalizeAppZoom(value: unknown) {
   const numeric = typeof value === 'number' ? value : Number(value)

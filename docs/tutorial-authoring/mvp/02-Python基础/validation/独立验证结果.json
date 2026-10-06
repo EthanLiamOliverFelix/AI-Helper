@@ -1,0 +1,114 @@
+{
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "cases": [
+    {
+      "question": "PY-C01",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "通过：筛选、顺序、计数、总和、默认值、边界和输入保护\n",
+      "stderr": ""
+    },
+    {
+      "question": "PY-C01",
+      "label": "TODO original traceback",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-arq5_ozg\\check.py\", line 15, in <module>\n    result = summarize_nonnegative(values, threshold)\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-arq5_ozg\\solution.py\", line 3, in summarize_nonnegative\n    raise NotImplementedError(\"请完成筛选统计\")\nNotImplementedError: 请完成筛选统计\n"
+    },
+    {
+      "question": "PY-C02",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "通过：初始化、加入记录、返回接口、空值、均值和实例独立\n",
+      "stderr": ""
+    },
+    {
+      "question": "PY-C02",
+      "label": "TODO original traceback",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-_ionyqc3\\check.py\", line 10, in <module>\n    a = Experiment(\"实验 A\")\n        ~~~~~~~~~~^^^^^^^^^^\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-_ionyqc3\\solution.py\", line 4, in __init__\n    raise NotImplementedError(\"请完成初始化\")\nNotImplementedError: 请完成初始化\n"
+    },
+    {
+      "question": "PY-C03",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "通过：CSV 解析、中文和逗号、类型转换、空记录、均值、JSON 持久化及非法值\n",
+      "stderr": ""
+    },
+    {
+      "question": "PY-C03",
+      "label": "TODO original traceback",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-kfs5v_yc\\check.py\", line 23, in <module>\n    result = summarize_csv(source, destination)\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-kfs5v_yc\\solution.py\", line 7, in summarize_csv\n    raise NotImplementedError(\"请完成 CSV 摘要\")\nNotImplementedError: 请完成 CSV 摘要\n"
+    },
+    {
+      "question": "PY-C04",
+      "label": "reference",
+      "expected_pass": true,
+      "actual_pass": true,
+      "stdout": "通过：名称更新、空配置、保留内容和深层独立\n",
+      "stderr": ""
+    },
+    {
+      "question": "PY-C04",
+      "label": "TODO original traceback",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-i4fyv9th\\check.py\", line 13, in <module>\n    result = updated_config(original, \"新实验\")\n             ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-i4fyv9th\\solution.py\", line 6, in updated_config\n    raise NotImplementedError(\"请完成配置更新\")\nNotImplementedError: 请完成配置更新\n"
+    },
+    {
+      "question": "PY-C01",
+      "label": "wrong threshold boundary",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-yts_kmki\\check.py\", line 17, in <module>\n    require(result.get(\"values\") == kept, \"筛选条件和顺序\", kept, result.get(\"values\"))\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-yts_kmki\\check.py\", line 7, in require\n    raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\nAssertionError: 未完成：筛选条件和顺序；预期 [0, 2.5, 2.5]，实际 [2.5, 2.5]\n"
+    },
+    {
+      "question": "PY-C02",
+      "label": "shared instance list",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-qncn5d6k\\check.py\", line 20, in <module>\n    require(b.summary() == (\"实验 B\", 0, None), \"实例独立\", (\"实验 B\", 0, None), b.summary())\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-qncn5d6k\\check.py\", line 7, in require\n    raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\nAssertionError: 未完成：实例独立；预期 ('实验 B', 0, None)，实际 ('实验 B', 2, 0.2)\n"
+    },
+    {
+      "question": "PY-C03",
+      "label": "swallowed file errors",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-g67gyvts\\check.py\", line 50, in <module>\n    raise AssertionError(\"未完成：缺失输入文件应保留 FileNotFoundError\")\nAssertionError: 未完成：缺失输入文件应保留 FileNotFoundError\n"
+    },
+    {
+      "question": "PY-C04",
+      "label": "shallow instead of deep copy",
+      "expected_pass": false,
+      "actual_pass": false,
+      "stdout": "",
+      "stderr": "Traceback (most recent call last):\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-on_iwt8v\\check.py\", line 24, in <module>\n    require(original == before, \"内部修改不影响原配置\", before, original)\n    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\02-Python基础\\validation\\audit-on_iwt8v\\check.py\", line 7, in require\n    raise AssertionError(f\"未完成：{target}；预期 {expected!r}，实际 {actual!r}\")\nAssertionError: 未完成：内部修改不影响原配置；预期 {'name': 'old', 'layers': [2, 3], 'note': None}，实际 {'name': 'old', 'layers': [2, 3, 9], 'note': None}\n"
+    },
+    {
+      "question": "demo",
+      "actual_pass": true,
+      "stdout": "赋值 60\n数值 0.30000000000000004 -3 -4 4\n文本和比较 34 7 True\n索引与切片 10 40 [20, 30] [40, 30, 20, 10]\n累计 12\n保留 3\n保留 8\n文本 实验 A\n分数：0.8\nCSV 实验,A 0.8\nJSON 实验 A\n类 记录：trial-a 2 True\n复制 [[1, 2, 9], [3, 4]] [[1, 2], [3, 4]]\n已知输入错误 ValueError\n演示结束；临时记录目录已自动清理\n",
+      "stderr": ""
+    },
+    {
+      "question": "hello.py",
+      "actual_pass": true,
+      "stdout": "你好，Python\n",
+      "stderr": ""
+    }
+  ],
+  "atomic_id_count": 49
+}

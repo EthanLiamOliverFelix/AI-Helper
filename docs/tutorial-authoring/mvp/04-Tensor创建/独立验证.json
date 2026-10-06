@@ -1,0 +1,89 @@
+{
+  "reviewer": "author_python",
+  "interpreter": "D:\\anaconda\\envs\\algotutor\\python.exe",
+  "results": [
+    {
+      "id": "T01",
+      "case": "reference",
+      "exit": 0,
+      "expected": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    },
+    {
+      "id": "T02",
+      "case": "reference",
+      "exit": 0,
+      "expected": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    },
+    {
+      "id": "T03",
+      "case": "reference",
+      "exit": 0,
+      "expected": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    },
+    {
+      "id": "T04",
+      "case": "reference",
+      "exit": 0,
+      "expected": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    },
+    {
+      "id": "T01",
+      "case": "negative",
+      "exit": 1,
+      "expected": 1,
+      "stdout": "未完成目标：输入 3：返回 Tensor；预期='torch.Tensor'；实际='int'\n未完成目标：输入 []：返回 Tensor；预期='torch.Tensor'；实际='list'\n未完成目标：输入 []：元组 shape；预期=(0,)；实际=()\n未完成目标：输入 []：整数 ndim；预期=1；实际=0\n未完成目标：输入 []：整数 numel；预期=0；实际=1\n未完成目标：输入 [1, 2, 3]：返回 Tensor；预期='torch.Tensor'；实际='list'\n未完成目标：输入 [1, 2, 3]：元组 shape；预期=(3,)；实际=()\n未完成目标：输入 [1, 2, 3]：整数 ndim；预期=1；实际=0\n未完成目标：输入 [1, 2, 3]：整数 numel；预期=3；实际=1\n未完成目标：输入 [[1, 2], [3, 4]]：返回 Tensor；预期='torch.Tensor'；实际='list'\n未完成目标：输入 [[1, 2], [3, 4]]：元组 shape；预期=(2, 2)；实际=()\n未完成目标：输入 [[1, 2], [3, 4]]：整数 ndim；预期=2；实际=0\n未完成目标：输入 [[1, 2], [3, 4]]：整数 numel；预期=4；实际=1\n未完成目标：输入 [[[-1, 0, 2]]]：返回 Tensor；预期='torch.Tensor'；实际='list'\n未完成目标：输入 [[[-1, 0, 2]]]：元组 shape；预期=(1, 1, 3)；实际=()\n未完成目标：输入 [[[-1, 0, 2]]]：整数 ndim；预期=3；实际=0\n未完成目标：输入 [[[-1, 0, 2]]]：整数 numel；预期=3；实际=1\n",
+      "stderr": ""
+    },
+    {
+      "id": "T03",
+      "case": "negative",
+      "exit": 1,
+      "expected": 1,
+      "stdout": "未完成目标：不改变全局 CPU 随机状态；预期='原状态不变'；实际='已变化'\n未完成目标：不改变全局 CPU 随机状态；预期='原状态不变'；实际='已变化'\n未完成目标：不改变全局 CPU 随机状态；预期='原状态不变'；实际='已变化'\n未完成目标：不改变全局 CPU 随机状态；预期='原状态不变'；实际='已变化'\n",
+      "stderr": ""
+    },
+    {
+      "id": "T04",
+      "case": "negative",
+      "exit": 1,
+      "expected": 1,
+      "stdout": "未完成目标：输入 dtype=torch.int64, shape=(3,)：转换：元素值；预期=[1.0, 2.0, 3.0]；实际=[2.0, 3.0, 4.0]\n未完成目标：输入 dtype=torch.int64, shape=(3,)：保留输入值与属性；预期='输入不变'；实际='已变化'\n未完成目标：输入 dtype=torch.float64, shape=(1, 2)：转换：元素值；预期=[[1.5, -2.25]]；实际=[[2.5, -1.25]]\n未完成目标：输入 dtype=torch.float64, shape=(1, 2)：保留输入值与属性；预期='输入不变'；实际='已变化'\n未完成目标：输入 dtype=torch.float32, shape=()：转换：元素值；预期=3.0；实际=4.0\n未完成目标：输入 dtype=torch.float32, shape=()：保留输入值与属性；预期='输入不变'；实际='已变化'\n",
+      "stderr": ""
+    },
+    {
+      "id": "edge_probes",
+      "exit": 0,
+      "stdout": "0 []\n1 [2.0]\n2 [2.0, 5.0]\ntorch.int64\n0 1\n2 0\n",
+      "stderr": ""
+    },
+    {
+      "id": "T01",
+      "case": "expanded_reference",
+      "exit": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    },
+    {
+      "id": "T03",
+      "case": "expanded_reference",
+      "exit": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    },
+    {
+      "id": "T04",
+      "case": "expanded_reference",
+      "exit": 0,
+      "stdout": "全部目标通过\n",
+      "stderr": ""
+    }
+  ]
+}

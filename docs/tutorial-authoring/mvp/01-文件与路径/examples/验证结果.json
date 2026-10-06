@@ -1,0 +1,18 @@
+{
+  "PowerShell": "7.6.5",
+  "RootLocation": "F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\01-文件与路径\\examples\\validation-records\\AI入门练习",
+  "RootContents": [
+    "今天认识了文件。",
+    "保存后重新打开，核对内容。"
+  ],
+  "NotesLocation": "F:\\Program\\AI-Helper\\docs\\tutorial-authoring\\mvp\\01-文件与路径\\examples\\validation-records\\AI入门练习\\notes",
+  "CopyContents": [
+    "这是 notes 中的副本。"
+  ],
+  "ParentContents": [
+    "今天认识了文件。",
+    "保存后重新打开，核对内容。"
+  ],
+  "RenamingPreservedText": true,
+  "BmpDimensions": "32 x 32"
+}

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { shallowRef, watch, onBeforeUnmount } from 'vue'
+import { computed, shallowRef, watch, onBeforeUnmount } from 'vue'
 import { useProblemStore } from '../stores/problemStore'
 import { useSettingsStore } from '../stores/settingsStore'
 import type { Language } from '../types'
@@ -9,6 +9,7 @@ import { VueMonacoEditor } from '@guolao/vue-monaco-editor'
 import { formatCode } from '../utils/codeFormatter'
 import CodeVersionManager from './CodeVersionManager.vue'
 import EditorRunControl from './EditorRunControl.vue'
+import EditorAnswerCheck from './EditorAnswerCheck.vue'
 import { useWorkbenchStore } from '../stores/workbenchStore'
 
 const store = useProblemStore()
@@ -22,17 +23,7 @@ const LANGUAGE_MAP: Record<Language, string> = {
   java: 'java',
 }
 
-const languageOptions: { key: Language; label: string }[] = [
-  { key: 'cpp', label: 'C++' },
-  { key: 'python', label: 'Python' },
-  { key: 'java', label: 'Java' },
-]
-
 const editorRef = shallowRef<any>(null)
-let breakpointDecorations: any = null
-let breakpointHoverDecorations: any = null
-let debugLineDecorations: any = null
-let editorDisposables: any[] = []
 let formatterDisposables: any[] = []
 
 function registerFormatters() {
@@ -63,70 +54,16 @@ async function formatDocument(editor = editorRef.value) {
   store.updateCode(editor.getValue())
 }
 
-function breakpointLine(event: any) {
-  // Folding controls live in GUTTER_LINE_DECORATIONS and breakpoint glyphs in
-  // GUTTER_GLYPH_MARGIN. Only the printed line-number area toggles a breakpoint.
-  return event.target?.type === monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS
-    ? event.target.position?.lineNumber
-    : undefined
-}
-
-function renderBreakpoints() {
-  if (!editorRef.value) return
-  const decorations = store.breakpoints.map((line) => ({ range: { startLineNumber: line, startColumn: 1, endLineNumber: line, endColumn: 1 }, options: { isWholeLine: true, glyphMarginClassName: 'acm-breakpoint', linesDecorationsClassName: 'acm-breakpoint-line', glyphMarginHoverMessage: { value: `断点：第 ${line} 行（点击行号删除）` } } }))
-  if (!breakpointDecorations) breakpointDecorations = editorRef.value.createDecorationsCollection(decorations)
-  else breakpointDecorations.set(decorations)
-}
-
-function renderDebugLine() {
-  if (!editorRef.value || !debugLineDecorations) return
-  const line = store.debugSession?.active ? store.debugSession.line : undefined
-  debugLineDecorations.set(line ? [{
-    range: new monaco.Range(line, 1, line, 1),
-    options: {
-      isWholeLine: true,
-      className: 'acm-debug-current-line',
-      glyphMarginClassName: 'acm-debug-current-arrow',
-      glyphMarginHoverMessage: { value: `调试器暂停在第 ${line} 行` },
-    },
-  }] : [])
-  if (line) editorRef.value.revealLineInCenterIfOutsideViewport(line)
-}
-
 function handleMount(editor: any) {
   registerFormatters()
   editorRef.value = editor
-  breakpointDecorations = editor.createDecorationsCollection([])
-  breakpointHoverDecorations = editor.createDecorationsCollection([])
-  debugLineDecorations = editor.createDecorationsCollection([])
-  editorDisposables.forEach((item) => item.dispose())
-  editorDisposables = [
-    editor.onMouseDown((event: any) => {
-      const line = breakpointLine(event)
-      if (line) store.toggleBreakpoint(line)
-    }),
-    editor.onMouseMove((event: any) => {
-      const line = breakpointLine(event)
-      breakpointHoverDecorations.set(line ? [{ range: new monaco.Range(line, 1, line, 1), options: { glyphMarginClassName: store.breakpoints.includes(line) ? 'acm-breakpoint' : 'acm-breakpoint-hover' } }] : [])
-    }),
-    editor.onMouseLeave(() => breakpointHoverDecorations.set([])),
-  ]
+  editor.updateOptions({ fontSize: 14 * settings.regionZoom.code })
   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, async () => {
     if (settings.formatOnSave) await formatDocument(editor)
     await store.persistDraft()
   })
   editor.addCommand(monaco.KeyMod.Shift | monaco.KeyMod.Alt | monaco.KeyCode.KeyF, () => formatDocument(editor))
-  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.F5, () => store.runLocally())
-  editor.addCommand(monaco.KeyCode.F5, async () => {
-    await store.debugLocally()
-    workbench.openDebugger()
-  })
-  editor.addCommand(monaco.KeyMod.Alt | monaco.KeyCode.F9, () => {
-    const line = editor.getPosition()?.lineNumber
-    if (line) store.toggleBreakpoint(line)
-  })
-  renderBreakpoints()
-  renderDebugLine()
+  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.F5, () => { if (store.currentLanguage === 'python') workbench.openTerminal('run') })
 }
 
 function handleChange(value: string) {
@@ -148,17 +85,16 @@ watch(
     editorKey.value++
   }
 )
-watch(() => store.breakpoints, renderBreakpoints, { deep: true })
-watch(() => store.debugSession?.line, renderDebugLine)
 watch(() => settings.resolvedTheme, () => { editorKey.value++ })
 
-const editorOptions = {
+watch(() => settings.regionZoom.code, value => { editorRef.value?.updateOptions({ fontSize: 14 * value }); editorRef.value?.layout() })
+const editorOptions = computed(() => ({
   automaticLayout: true,
-  fontSize: 14,
+  fontSize: 14 * settings.regionZoom.code,
   fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Courier New', monospace",
   minimap: { enabled: true, scale: 1, showSlider: 'mouseover' as const },
   lineNumbers: 'on' as const,
-  glyphMargin: true,
+  glyphMargin: false,
   scrollBeyondLastLine: false,
   wordWrap: 'off' as const,
   renderWhitespace: 'selection' as const,
@@ -167,11 +103,9 @@ const editorOptions = {
   smoothScrolling: true,
   cursorBlinking: 'smooth' as const,
   cursorSmoothCaretAnimation: 'on' as const,
-}
+}))
 
 onBeforeUnmount(() => {
-  editorDisposables.forEach((item) => item.dispose())
-  editorDisposables = []
   editorRef.value = null
 })
 </script>
@@ -180,23 +114,13 @@ onBeforeUnmount(() => {
   <div class="code-editor">
     <!-- 工具栏 -->
     <div class="code-editor__toolbar">
-      <div class="code-editor__lang-select">
-        <button
-          v-for="opt in languageOptions"
-          :key="opt.key"
-          class="lang-btn"
-          :class="{ 'lang-btn--active': store.currentLanguage === opt.key }"
-          :disabled="store.isSubmitting"
-          @click="workbench.setCurrentLanguage(opt.key)"
-        >
-          {{ opt.label }}
-        </button>
-      </div>
+      <div class="code-editor__lang-select"><span>{{ LANGUAGE_MAP[store.currentLanguage] === 'cpp' ? 'C++ 文件' : LANGUAGE_MAP[store.currentLanguage] === 'java' ? 'Java 文件' : 'Python' }}</span></div>
       <div class="code-editor__actions">
         <span v-if="store.formatError" class="code-editor__format-error" :title="store.formatError">{{ store.formatError }}</span>
         <button class="code-editor__icon" :disabled="store.isFormatting || !store.currentCode.trim()" title="格式化文档 (Shift+Alt+F)" aria-label="格式化文档" :aria-busy="store.isFormatting" @click="formatDocument()"><i class="codicon codicon-code" aria-hidden="true" /></button>
-        <button class="code-editor__icon" title="重置代码：恢复为设置中的初始代码片段" aria-label="重置代码" @click="confirmResetCode"><i class="codicon codicon-discard" aria-hidden="true" /></button>
+        <button class="code-editor__icon" title="重置代码：恢复初始代码片段" aria-label="重置代码" @click="confirmResetCode"><i class="codicon codicon-discard" aria-hidden="true" /></button>
         <CodeVersionManager />
+        <EditorAnswerCheck />
         <EditorRunControl />
       </div>
     </div>
@@ -274,15 +198,4 @@ onBeforeUnmount(() => {
 
   &:disabled { opacity: .45; cursor: not-allowed; }
 }
-</style>
-
-<style lang="scss">
-.monaco-editor .margin-view-overlays .acm-breakpoint,
-.monaco-editor .margin-view-overlays .acm-breakpoint-hover { border-radius: 50%; width: 11px !important; height: 11px !important; margin-left: 4px; margin-top: 4px; cursor: pointer; }
-.monaco-editor .margin-view-overlays .acm-breakpoint { background: var(--color-tone-e64a4a); box-shadow: 0 0 0 2px var(--color-tone-7d2424); }
-.monaco-editor .margin-view-overlays .acm-breakpoint-hover { background: var(--color-tone-e64a4a55); box-shadow: inset 0 0 0 1px var(--color-tone-e64a4a); }
-.monaco-editor .margin-view-overlays .acm-breakpoint-line { border-left: 2px solid var(--color-tone-e64a4a); }
-.monaco-editor .view-overlays .acm-debug-current-line { background: var(--color-tone-rgba-255-210-73-13); border-top: 1px solid var(--color-tone-rgba-255-210-73-35); border-bottom: 1px solid var(--color-tone-rgba-255-210-73-2); }
-.monaco-editor .margin-view-overlays .acm-debug-current-arrow::before { content: '▶'; color: var(--color-tone-ffd249); font-size: 10px; line-height: 19px; margin-left: 2px; }
-.monaco-editor .margin-view-overlays .line-numbers { cursor: pointer !important; }
 </style>

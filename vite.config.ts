@@ -1,4 +1,6 @@
 import { defineConfig } from "vite";
+import {readFileSync,readdirSync} from 'node:fs';
+import {resolve} from 'node:path';
 import vue from "@vitejs/plugin-vue";
 
 // @ts-expect-error process is a nodejs global
@@ -6,7 +8,16 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(async () => ({
-  plugins: [vue()],
+  plugins: [vue(), {
+    name:'local-pdf-reading-assets',
+    apply:'build',
+    generateBundle(){
+      for(const directory of ['cmaps','standard_fonts','wasm']){
+        const root=resolve('node_modules/pdfjs-dist',directory)
+        for(const file of readdirSync(root,{withFileTypes:true})) if(file.isFile()) this.emitFile({type:'asset',fileName:`pdfjs/${directory}/${file.name}`,source:readFileSync(resolve(root,file.name))})
+      }
+    },
+  }],
   build: {
     rollupOptions: {
       output: {
@@ -25,14 +36,14 @@ export default defineConfig(async () => ({
   clearScreen: false,
   // 2. tauri expects a fixed port, fail if that port is not available
   server: {
-    port: 1420,
+    port: 1430,
     strictPort: true,
     host: host || false,
     hmr: host
       ? {
           protocol: "ws",
           host,
-          port: 1421,
+          port: 1431,
         }
       : undefined,
     watch: {

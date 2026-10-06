@@ -12,3 +12,8 @@ pub mod oj;
 pub mod workspace;
 pub mod terminal;
 pub mod problem_sets;
+
+pub mod python_environment;
+pub mod learning_check;
+
+pub mod papers;

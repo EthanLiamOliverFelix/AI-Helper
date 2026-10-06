@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager};
 
 const POINTER_FILE: &str = ".data-center-location.json";
-const MANIFEST_FILE: &str = ".acm-helper-data-center.json";
+const MANIFEST_FILE: &str = ".ai-helper-data-center.json";
 const STATE_DIRECTORY: &str = "state";
 const BACKUP_DIRECTORY: &str = ".backups";
 const BACKUP_METADATA: &str = "backup.json";
@@ -648,7 +648,7 @@ pub async fn export_data_center(
             return Ok(None);
         };
         let source = root(&app)?;
-        let target = parent.join(format!("ACM-Helper-Export-{}", timestamp_id(unix_now())));
+        let target = parent.join(format!("AI-Helper-Export-{}", timestamp_id(unix_now())));
         if target.exists() {
             return Err("同名导出目录已经存在，请稍后重试".into());
         }
@@ -670,7 +670,7 @@ pub async fn import_data_center(
 ) -> Result<Option<DataCenterOperationResult>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let Some(source) = rfd::FileDialog::new()
-            .set_title("选择 ACM Helper 数据中心导出目录")
+            .set_title("选择 AI Helper 数据中心导出目录")
             .pick_folder()
         else {
             return Ok(None);
@@ -712,7 +712,7 @@ pub async fn pick_data_center_directory() -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(|| {
         Ok::<_, String>(
             rfd::FileDialog::new()
-                .set_title("选择 ACM Helper 数据中心目录")
+                .set_title("选择 AI Helper 数据中心目录")
                 .pick_folder()
                 .map(|path| path.to_string_lossy().into_owned()),
         )

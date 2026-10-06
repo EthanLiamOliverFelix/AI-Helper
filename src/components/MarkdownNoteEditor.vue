@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import {useWorkbenchStore} from '../stores/workbenchStore'
+import {usePaperStore} from '../stores/paperStore'
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import DOMPurify from 'dompurify'
@@ -51,6 +53,16 @@ watch([() => props.notePath, () => imageLayouts.value.map((image) => image.id).j
   }
 }, { immediate: true })
 
+function openPaperReference(event:MouseEvent){
+  const anchor=(event.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#paper="]')
+  if(!anchor)return
+  event.preventDefault()
+  const params=new URLSearchParams(anchor.getAttribute('href')!.slice(1)),id=params.get('paper'),source=params.get('source')
+  const papers=usePaperStore(),entry=papers.data.entries.find(e=>e.id===id&&e.kind==='paper')
+  if(!entry)return
+  if(source)papers.data.positions[entry.id]=source
+  papers.activeId=entry.id;useWorkbenchStore().openPapers(entry.id,entry.name)
+}
 async function format(type: MarkdownFormat) {
   const textarea = editor.value
   if (!textarea) return
@@ -239,7 +251,7 @@ onBeforeUnmount(() => {
     <div v-else-if="modelValue.trim()" class="markdown-note__preview-shell">
       <div v-if="imageLayouts.length && !readonly" class="markdown-note__layout-toolbar"><span>{{ imageLayouts.length }} 张本地图片</span><button :class="{ active: arrangingImages }" @click="arrangingImages = !arrangingImages">{{ arrangingImages ? '完成排版' : '调整图片' }}</button><em v-if="arrangingImages">拖动图片移动，选中后拖动右下角缩放</em></div>
       <div class="markdown-note__canvas">
-        <article ref="preview" class="markdown-note__preview" :class="{ arranging: arrangingImages }" :style="{ minHeight: `${canvasMinHeight}px` }" @pointerdown="startImageDrag" @load.capture="updateImageBounds" v-html="rendered" />
+        <article ref="preview" class="markdown-note__preview" :class="{ arranging: arrangingImages }" :style="{ minHeight: `${canvasMinHeight}px` }" @click="openPaperReference" @pointerdown="startImageDrag" @load.capture="updateImageBounds" v-html="rendered" />
         <button v-if="arrangingImages && !readonly && selectedImageId" class="markdown-note__resize-handle" :style="{ left: `${resizeHandle.x}px`, top: `${resizeHandle.y}px` }" title="拖动缩放图片（保持比例）" aria-label="拖动缩放图片" @pointerdown.prevent.stop="startImageResize">↘</button>
       </div>
     </div>
