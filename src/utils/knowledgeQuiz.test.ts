@@ -12,6 +12,15 @@ describe('knowledge quiz validation and grading',()=>{
    const b=parseQuiz({...objective,kind:'boolean',options:[{id:'true',text:'正确'},{id:'false',text:'错误'}],correct:['true']})
    expect(gradeObjective(b,['false']).score).toBe(0)
  })
+ it('grades fill-in answers locally against accepted equivalents and preserves typed submissions',()=>{
+   const q=parseQuiz({kind:'fill',options:[],correct:['2','2.0'],explanation:'两个轴。'})
+   expect(gradeObjective(q,' ２ ').passed).toBe(true)
+   expect(gradeObjective(q,'2.0').answer).toBe('2.0')
+   expect(gradeObjective(q,'3').passed).toBe(false)
+   expect(()=>gradeObjective(q,'')).toThrow()
+   expect(()=>gradeObjective(q,['2'])).toThrow()
+   expect(()=>parseQuiz({...q,correct:[]})).toThrow()
+ })
  it('requires exactly the right set for multiple choice',()=>{
    const q=parseQuiz({...objective,kind:'multiple',options:[...objective.options,{id:'C',text:'设备'}],correct:['A','C']})
    expect(gradeObjective(q,['C','A']).passed).toBe(true)

@@ -8,6 +8,7 @@ import {requestResearchGeneration} from '../utils/researchGeneration'
 import {knowledgeGenerationPrompt,parsePlanResponse} from '../utils/learningPlanGeneration'
 import {TENSOR_LESSONS} from '../data/researchCurriculum'
 import {RESEARCH_TUTORIALS} from '../data/researchTutorials'
+import {knowledgeCardFor} from '../data/knowledgeCards'
 import {knowledgeMarkdown,knowledgeChunks,parseKnowledgeContent,tutorialKnowledgeKey,tutorialKnowledgeSource} from '../utils/tutorialKnowledge'
 const mocks=vi.hoisted(()=>({request:vi.fn(),values:{} as Record<string,unknown>,save:vi.fn(),files:vi.fn()}))
 vi.mock('../dataCenter',()=>({getDataCenterValue:(key:string,fallback:unknown)=>mocks.values[key]??fallback,saveDataCenterValue:async(key:string,value:unknown)=>{await mocks.save(key,value);mocks.values[key]=JSON.parse(JSON.stringify(value))}}))
@@ -61,7 +62,8 @@ describe('tutorial knowledge cache and teaching loop',()=>{
     expect(store.records[lesson.id].sourceKey).toBe(latest.sourceKey)
   })
   it('uses the same knowledge in exercises, reviews scripts and reuses extraction for the next question',async()=>{
-    const workspace=useResearchWorkspaceStore(),lesson=TENSOR_LESSONS[0]
+    const workspace=useResearchWorkspaceStore(),lesson={...TENSOR_LESSONS[0],id:'user-lesson:cache-check'}
+    useLearningPlanStore().plans.push({id:'user-plan:cache-check',name:'自建课程',requirement:'',prompt:'',tree:[],modules:[{id:'user-module:cache-check',name:'张量基础',points:[{lesson,tutorial:RESEARCH_TUTORIALS['tensor-create'],tier:'function',requirement:'',prompt:''}]}]})
     let designs=0
     mocks.request.mockImplementation(async(prompt:string)=>prompt.includes('<source>')||prompt.includes('<evidence>')?JSON.stringify(content):exercise(prompt.includes('独立验收审查者')?`练习 ${designs}`:`练习 ${++designs}`))
     const first=await workspace.generateExercise(lesson.id,{customPrompt:'换一种创建场景'})
@@ -69,14 +71,14 @@ describe('tutorial knowledge cache and teaching loop',()=>{
     const calls=mocks.request.mock.calls.map(call=>call[0] as string)
     const design=calls.find(prompt=>prompt.includes('<knowledge>'))!
     expect(design).toContain(knowledge.competencies[0]);expect(design).toContain('换一种创建场景')
-    expect(design).not.toContain(RESEARCH_TUTORIALS[lesson.id].sections[0].body)
+    expect(design).not.toContain(RESEARCH_TUTORIALS['tensor-create'].sections[0].body)
     expect(calls.some(prompt=>prompt.includes('独立验收审查者'))).toBe(true)
     const extractionCount=calls.filter(prompt=>prompt.includes('<source>')||prompt.includes('<evidence>')).length
     await workspace.generateExercise(lesson.id)
     expect(mocks.request.mock.calls.map(call=>call[0]).filter(prompt=>prompt.includes('<source>')||prompt.includes('<evidence>'))).toHaveLength(extractionCount)
     expect(mocks.files).toHaveBeenCalledTimes(2);expect(workspace.data.completedExercises).not.toContain(first.id)
   })
-  it('adds learned knowledge summaries without sending future lessons or full tutorials',async()=>{
+  it('adds selected learned cards without sending future lessons or extracting old tutorials',async()=>{
     const previous=TENSOR_LESSONS[1]
     useLearningPlanStore().plans.push({id:'user-plan:duplicate',name:'另一个计划',requirement:'',prompt:'',tree:[],modules:[{id:'user-module:duplicate',name:'基础',points:[{lesson:{...previous,id:'user-lesson:duplicate'},tutorial:RESEARCH_TUTORIALS[previous.id],tier:'function',requirement:'',prompt:''}]}]})
     const other={...content,concepts:['reshape 与 transpose 的语义不同'],competencies:['掌握形状与轴的变换']}
@@ -86,11 +88,12 @@ describe('tutorial knowledge cache and teaching loop',()=>{
       return exercise('综合已学操作')
     })
     await useResearchWorkspaceStore().generateExercise('tensor-create',{scope:'learned',learnedLessons:[{id:previous.id,name:previous.name,objective:previous.objective}]})
-    const prompt=mocks.request.mock.calls.map(call=>call[0] as string).find(value=>value.includes('<knowledge>'))!
-    expect(prompt).toContain(content.competencies[0]);expect(prompt).toContain(other.competencies[0])
+    const prompt=mocks.request.mock.calls.map(call=>call[0] as string).find(value=>value.includes('当前知识卡片'))!
+    expect(prompt).toContain(knowledgeCardFor('tensor-create')!.acceptance[0]);expect(prompt).toContain(knowledgeCardFor(previous.id)!.acceptance[0])
     expect(prompt).not.toContain(TENSOR_LESSONS[4].explanation)
     expect(prompt).not.toContain(RESEARCH_TUTORIALS[previous.id].sections[0].body)
-    expect(useTutorialKnowledgeStore().records[previous.id]).toBeDefined()
+    expect(useTutorialKnowledgeStore().records[previous.id]).toBeUndefined()
+    expect(mocks.request.mock.calls.some(call=>call[0].includes('<source>'))).toBe(false)
     expect(useTutorialKnowledgeStore().records['user-lesson:duplicate']).toBeUndefined()
   })
   it('extracts newly generated tutorials automatically when added to a user plan',async()=>{

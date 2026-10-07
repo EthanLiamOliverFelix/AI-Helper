@@ -4,10 +4,11 @@ import { curriculumEntry } from '../data/researchCatalog'
 import { computed, ref, watch } from 'vue'
 import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
 import { useLearningPlanStore } from '../stores/learningPlanStore'
-const props=defineProps<{lessonIds:string[]}>()
+import { exerciseCategory, type ExerciseCategory } from '../utils/knowledgeWorkspace'
+const props=defineProps<{lessonIds:string[];category?:ExerciseCategory}>()
 const workspace=useResearchWorkspaceStore(),plans=useLearningPlanStore()
 const selected=ref<string[]>([]),busy=ref(false),confirmDelete=ref(false),error=ref('')
-const items=computed(()=>workspace.data.exercises.filter(item=>!item.practiceSetId&&item.source!=='builtin'&&props.lessonIds.includes(item.lessonId)))
+const items=computed(()=>workspace.data.exercises.filter(item=>!item.practiceSetId&&item.source!=='builtin'&&props.lessonIds.includes(item.lessonId)&&(!props.category||exerciseCategory(item)===props.category)))
 const groups=computed(()=>props.lessonIds.map(id=>({id,name:plans.allLessons.find(lesson=>lesson.id===id)?.name??curriculumEntry(id)?.topic.name??id,items:items.value.filter(item=>!item.practiceSetId&&item.lessonId===id)})).filter(group=>group.items.length))
 watch(items,values=>{selected.value=selected.value.filter(id=>values.some(item=>item.id===id))})
 watch(()=>props.lessonIds,()=>{selected.value=[];confirmDelete.value=false})

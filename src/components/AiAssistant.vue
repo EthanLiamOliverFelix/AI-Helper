@@ -4,15 +4,10 @@ import { useAiStore } from '../stores/aiStore'
 import DOMPurify from 'dompurify'
 import { renderLuoguMarkdown } from '../utils/luoguMarkdown'
 import { normalizeAiMarkdown } from '../utils/aiMarkdown'
-import { experimentContextTitle } from '../workbench/researchTabTitle'
-import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
-import { useProblemStore } from '../stores/problemStore'
 import 'katex/dist/katex.min.css'
 
 const ai = useAiStore()
-const problems = useProblemStore()
-const workspace = useResearchWorkspaceStore()
-const experimentName = computed(() => experimentContextTitle(problems.draftPath, problems.currentProblem?.title || problems.contextFileName, workspace.data.exercises))
+const experimentName = computed(() => ai.currentContext.label)
 const messagesEl = ref<HTMLElement | null>(null)
 watch(
   () => [ai.messages.length, ai.messages[ai.messages.length - 1]?.content.length],
@@ -28,20 +23,20 @@ function renderMessage(content: string) {
 <template>
   <div class="ai-view">
     <header class="ai-header">
-      <div class="ai-header__intro"><div class="ai-header__title"><h1>AI 科研导师</h1><span class="context-file" :title="experimentName"><small>当前上下文</small><b>{{ experimentName }}</b></span></div><p>结合当前学习节点、代码与本地运行结果提供指导。</p></div>
+      <div class="ai-header__intro"><div class="ai-header__title"><h1>AI 科研导师</h1><span class="context-file" :title="experimentName" aria-live="polite"><small>当前上下文</small><b>{{ experimentName }}</b></span></div><p>{{ai.currentContext.knowledgeName?'上下文跟随知识点和所选题目切换；发送时使用当前内容。':'结合当前文件、代码与本地运行结果提供指导。'}}</p></div>
       <button @click="ai.clear">清空对话</button>
     </header>
     <div class="ai-layout">
       <main class="chat">
         <div ref="messagesEl" class="chat__messages">
-          <div v-if="!ai.messages.length" class="chat-empty"><strong>从哪里卡住了？</strong><p>你可以让我解释张量维度、给一个实现提示，或检查当前代码中的梯度问题。</p></div>
+          <div v-if="!ai.messages.length" class="chat-empty"><strong>从哪里卡住了？</strong><p>你可以让我解释当前知识点、梳理题目思路，或检查相关代码。</p></div>
           <div v-if="!ai.messages.length" class="quick-actions">
-            <button @click="quickAsk('结合当前 Tensor 学习节点，给我一个适合巩固的小实验，并说明要观察什么现象、如何解释结果。')">推荐巩固实验</button>
+            <button @click="quickAsk('结合当前知识点，推荐一个适合巩固的小实验，说明要观察什么现象、如何解释结果。')">推荐巩固实验</button>
             <button @click="quickAsk('检查我当前的代码，先只指出最可能的问题位置，不要直接重写代码。')">检查当前代码</button>
-            <button @click="quickAsk('解释当前学习节点需要哪些前置知识，重点说明张量维度和梯度关系。')">分析知识缺口</button>
+            <button @click="quickAsk('解释当前知识点需要哪些前置知识，并指出本题涉及的关键概念。')">分析知识缺口</button>
           </div>
           <article v-for="(message, index) in ai.messages" :key="index" class="message" :class="`message--${message.role}`">
-            <div class="message__body">
+            <div class="message__body"><small v-if="message.contextLabel" class="message-context">{{message.contextLabel}}</small>
               <div v-if="message.content" class="message__content" v-html="renderMessage(message.content)" />
               <div v-else class="message__content message__content--thinking">正在思考…</div>
 
@@ -83,4 +78,5 @@ function renderMessage(content: string) {
 .quick-actions { max-width: 620px; margin: -11vh auto 30px; display: flex; justify-content: center; gap: 7px; button { padding: 7px 10px; border: 1px solid var(--color-border-control); border-radius: 5px; background: var(--color-bg-panel); color: var(--color-text-secondary); font-size: 11px; cursor: pointer; } button:hover { border-color: var(--color-accent); } }
 .chat-error { margin: 0 24px 8px; padding: 8px 10px; background: var(--color-tone-3a1b1b); color: var(--color-danger); border-radius: 4px; font-size: 11px; }
 .composer { display: flex; gap: 8px; padding: 14px max(24px, calc((100% - 760px)/2)); border-top: 1px solid var(--color-bg-subtle); textarea { flex: 1; min-height: 62px; max-height: 160px; resize: vertical; padding: 10px; background: var(--color-bg-panel); color: var(--color-text-strong); border: 1px solid var(--color-border-control); border-radius: 6px; outline: none; } textarea:focus { border-color: var(--color-accent); } button { width: 76px; border: 0; border-radius: 6px; background: var(--color-accent-strong); color: var(--color-text-on-accent); cursor: pointer; } button:disabled { opacity: .4; cursor: not-allowed; } }
+.message-context{display:block;margin-bottom:8px;font-size:10px;line-height:1.6;color:var(--color-text-muted);overflow-wrap:anywhere}.ai-header__title{flex-wrap:wrap}.context-file{max-width:100%;font-family:inherit}
 </style>

@@ -41,7 +41,7 @@ it('retains archived tutorials and shows fixed quizzes with a separate coding ge
   expect(tutorial).toContain('开始本节固定练习')
   expect(tutorial).not.toContain('教程待编写')
   const practice=await renderToString(createSSRApp(CurriculumPlaceholder,{practice:true}))
-  expect(practice).toContain('固定知识测验');expect(practice).toContain('生成编码题')
+  expect(practice).toContain('本节目标');expect(practice).toContain('题型分类');expect(practice).toContain('生成新题目')
   expect(useResearchWorkspaceStore().data.exercises.some(e=>exerciseCovers(e,lesson.id))).toBe(true)
   expect(practice).not.toContain('生成测验')
   expect(practice).not.toContain('题单待编写')

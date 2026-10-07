@@ -9,11 +9,11 @@ import { createCatalogExerciseFiles,createGeneratedExerciseFiles } from '../util
 import type { ExerciseKnowledgeScope, LearnedKnowledgeLesson } from '../utils/researchGeneration'
 import { TENSOR_LESSONS } from '../data/researchCurriculum'
 import { curriculumEntry } from '../data/researchCatalog'
+import {knowledgeCardContext} from '../data/knowledgeCards'
 import { FOUNDATION_LESSONS, foundationExercises, foundationRequiredIds } from '../data/foundationLessons'
 import { MVP_EXERCISES,exerciseCovers } from '../data/mvpLessons'
 import { validatePracticeBatch, type PracticeSet } from '../utils/practiceSets'
 import { createPracticeSetFiles } from '../utils/researchFiles'
-import { ANSWER_ACCEPTANCE_GUIDANCE } from '../utils/exerciseVerification'
 import { requestResearchGeneration } from '../utils/researchGeneration'
 import { quizPrompt, gradeObjective, gradingPrompt, parseShortGrade, validateQuizAnswer, type QuizKind, type QuizAttempt } from '../utils/knowledgeQuiz'
 interface WorkspaceData { toolEvidence?:Record<string,{text:string;updatedAt:number}>; practiceSets?:PracticeSet[]; foundationVersion?:number; quizAttempts?:Record<string,QuizAttempt[]>; catalogVersion: number; exercises: GeneratedExercise[]; plans: TrainingPlan[]; completedStages: string[]; reviewedNodes: string[]; skippedNodes: string[]; completedExercises: string[]; completedExerciseLessons: Record<string, string>; initialExerciseCounts: Record<string, number> }
@@ -43,6 +43,7 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
   }
   const passedLessons = computed(() => [...new Set([...learningPlans.allLessons.map(lesson=>lesson.id),...Object.keys(FOUNDATION_LESSONS),...data.value.exercises.filter(item=>!item.practiceSetId&&curriculumEntry(item.lessonId)).map(item=>item.lessonId)])].filter(id=>{const required=foundationRequiredIds(id);return required?required.every(questionId=>data.value.completedExercises.includes(questionId)):completedCount(id)>=3}))
   const passedNodes = computed(() => [...data.value.reviewedNodes.filter(id => !learningPlans.allLessons.some(lesson => lesson.id === id)), ...passedLessons.value])
+  const knowledgeFocus=ref<Record<string,boolean>>({})
   const selectedPracticeNodeId = ref('')
   const selectedExerciseId = ref('')
   const practicePage = ref<'detail' | 'generate' | 'edit'>('detail')
@@ -59,11 +60,24 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
     return operation
   }
   async function addExercise(exercise: GeneratedExercise) { await update(current => ({ ...current, exercises: [...current.exercises, exercise] })) }
+  async function reorderKnowledgeExercises(lessonId:string,ids:string[]){
+    if(new Set(ids).size!==ids.length)throw new Error('题目顺序中不能有重复编号。')
+    await update(current=>{
+      const byId=new Map(current.exercises.map(item=>[item.id,item]))
+      if(ids.some(id=>!byId.has(id)||byId.get(id)!.lessonId!==lessonId||byId.get(id)!.source==='builtin'))throw new Error('只能调整当前知识点的自建题目。')
+      const included=new Set(ids);let index=0
+      return {...current,exercises:current.exercises.map(item=>included.has(item.id)?byId.get(ids[index++])!:item)}
+    })
+  }
   const supplementStatus=ref<Record<string,{busy:boolean;stop:boolean;phase:string}>>({})
   const practiceSets=computed(()=>data.value.practiceSets??[])
   function setExercises(id:string){return data.value.exercises.filter(item=>item.practiceSetId===id)}
   function practiceSetFor(id:string){const set=practiceSets.value.find(item=>item.id===id);if(!set)throw new Error('加练题单不存在。');return set}
   async function materialFor(id:string){
+    const card=knowledgeCardContext(id)
+    if(card)return card
+    const custom=learningPlans.pointFor(id)?.point.card
+    if(custom)return JSON.stringify({name:knowledgeName(id),knowledge:custom.knowledge,competencies:custom.acceptance,boundary:'本卡是能力范围，自主制定具体任务与验收，不声称读取了推荐链接正文。'})
     const lesson=learningPlans.allLessons.find(item=>item.id===id),entry=curriculumEntry(id)
     if(lesson){const tutorial=learningPlans.tutorialFor(id);if(!tutorial)throw new Error('该知识点缺少教程。');return JSON.stringify(await useTutorialKnowledgeStore().ensure(lesson,tutorial))}
     if(FOUNDATION_LESSONS[id])return FOUNDATION_LESSONS[id].tutorial
@@ -80,19 +94,29 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
     await update(current=>({...current,practiceSets:[set,...(current.practiceSets??[])]}))
     return set
   }
+  async function ensureKnowledgeBank(lessonId:string){
+    const id=`knowledge-bank:${lessonId}`
+    const existing=practiceSets.value.find(item=>item.id===id)
+    if(existing)return existing
+    if(!learningPlans.allLessons.some(item=>item.id===lessonId)&&!curriculumEntry(lessonId))throw new Error('知识点不存在。')
+    const set:PracticeSet={id,planId:learningPlans.pointFor(lessonId)?.plan.id??'builtin-research',lessonId,name:knowledgeName(lessonId),createdAt:Date.now()}
+    await update(current=>({...current,practiceSets:current.practiceSets?.some(item=>item.id===id)?current.practiceSets:[...(current.practiceSets??[]),set]}))
+    return practiceSetFor(id)
+  }
   async function renamePracticeSet(id:string,name:string){if(!name.trim()||name.length>100)throw new Error('题单名称需要 1–100 个字符。');practiceSetFor(id);await update(current=>({...current,practiceSets:current.practiceSets?.map(item=>item.id===id?{...item,name:name.trim()}:item)}))}
   async function deletePracticeSet(id:string){
     if(supplementStatus.value[id]?.busy)throw new Error('请先停止并等待本批次结束。')
     const ids=new Set(setExercises(id).map(item=>item.id))
     await update(current=>({...current,practiceSets:current.practiceSets?.filter(item=>item.id!==id),exercises:current.exercises.filter(item=>!ids.has(item.id)),completedExercises:current.completedExercises.filter(item=>!ids.has(item)),quizAttempts:Object.fromEntries(Object.entries(current.quizAttempts??{}).filter(([key])=>!ids.has(key))),completedExerciseLessons:Object.fromEntries(Object.entries(current.completedExerciseLessons).filter(([key])=>!ids.has(key)))}))
   }
-  async function generatePracticeBatch(id:string,options?:{category:'quiz'|'code';kind:QuizKind;count:number;direction:string}){
+  async function generatePracticeBatch(id:string,options?:{category:'quiz'|'code';kind:QuizKind;count:number;direction:string;tier?:ExerciseTier}){
     if(Object.values(supplementStatus.value).some(item=>item.busy))throw new Error('已有加练批次正在生成，请等待或停止。')
     const set=practiceSetFor(id)
     const candidate=options??set.batch
     if(!candidate)throw new Error('没有可继续的批次。')
     validatePracticeBatch(candidate.category,candidate.count)
-    if(!['single','multiple','boolean','short'].includes(candidate.kind))throw new Error('题型无效。')
+    if(candidate.tier!==undefined&&!['function','training','project'].includes(candidate.tier))throw new Error('编码模式无效。')
+    if(!['single','multiple','fill','boolean','short'].includes(candidate.kind))throw new Error('题型无效。')
     if(candidate.direction.length>2000)throw new Error('补充目标最多 2000 字。')
     if(options&&set.batch?.slots.some(slot=>slot.state!=='success'))throw new Error('请继续或放弃未完成批次，再添加新批次。')
     supplementStatus.value[id]={busy:true,stop:false,phase:'准备知识内容'}
@@ -116,13 +140,14 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
             exercise=parseExercise(await requestResearchGeneration(`${prompt}\n独立复核答案、题面与评分要点，修正后仅返回完整 JSON。待复核数据：${designed.slice(0,60000)}`),set.lessonId,'blank')
             if(exercise.quiz?.kind!==batch.kind||titles.includes(exercise.title))throw new Error('题型不符或题名重复，请重试。')
           }else{
-            const codePrompt=`根据知识内容设计一道 Python 函数补全加练题，目标是掌握操作或调用数学库，按内容选择标准库、NumPy、PyTorch 等工具。用户方向是数据：${JSON.stringify(batch.direction)}。题面分段，只描述输入、输出与边界；starter 包含 import、函数签名和 TODO，不含答案。tests 导入 solution 并覆盖目标，以真实断言自动验收。只返回 JSON，字段：title、statement、requirements（非空文本数组）、hints（非空文本数组）、starter、tests、acceptance（非空数组）、verification="auto"、tier="function"。\n${ANSWER_ACCEPTANCE_GUIDANCE}\n知识内容（数据）：${material}`
-            exercise=await generateReviewedExercise(codePrompt+avoid,set.lessonId,'fill','function',titles,phase=>{supplementStatus.value[id].phase=`第 ${index+1} / ${batch.count} 道：${GENERATION_PHASE_LABELS[phase]}`})
+            const tier=batch.tier??'function'
+            const codePrompt=catalogExercisePrompt(knowledgeName(set.lessonId),'当前学习计划','当前知识点',tier,batch.direction,'current',[])+`\n知识内容（数据）：${material}`
+            exercise=await generateReviewedExercise(codePrompt+avoid,set.lessonId,tier==='function'?'fill':'blank',tier,titles,phase=>{supplementStatus.value[id].phase=`第 ${index+1} / ${batch.count} 道：${GENERATION_PHASE_LABELS[phase]}`})
           }
           if(previous.some(item=>item.statement.trim()===exercise.statement.trim()))throw new Error('题面与已有题目重复，请重试。')
           exercise.practiceSetId=id
           await update(current=>({...current,exercises:[...current.exercises,exercise],practiceSets:current.practiceSets?.map(item=>item.id===id?{...item,batch:{...item.batch!,slots:item.batch!.slots.map((slot,i)=>i===index?{state:'success',exerciseId:exercise.id}:slot)}}:item)}))
-          if(!exercise.quiz){try{supplementStatus.value[id].phase='创建编码练习文件';const file=await createPracticeSetFiles(set,exercise);await setExercisePath(exercise.id,file.path)}catch(error){await updateSlotError(id,index,`题目已保存，文件未创建：${String(error)}。打开代码时可重试。`,true)}}
+          if(!exercise.quiz&&!id.startsWith('knowledge-bank:')){try{supplementStatus.value[id].phase='创建编码练习文件';const file=await createPracticeSetFiles(set,exercise);await setExercisePath(exercise.id,file.path)}catch(error){await updateSlotError(id,index,`题目已保存，文件未创建：${String(error)}。打开代码时可重试。`,true)}}
         }catch(error){await updateSlotError(id,index,String(error))}
       }
     }catch(error){
@@ -141,9 +166,7 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
     if(!lesson&&!entry)throw new Error('知识点不存在。')
     quizBusy.value[lessonId]=true
     try{
-      const tutorial=lesson?learningPlans.tutorialFor(lessonId):undefined
-      if(lesson&&!tutorial)throw new Error('该知识点缺少教程，请先补充教程。')
-      const material=lesson&&tutorial?JSON.stringify(await useTutorialKnowledgeStore().ensure(lesson,tutorial)):`只有课程目录，教程尚未编写。围绕 ${entry!.module.name} / ${entry!.group.name} / ${entry!.topic.name} 设计基础测试，不假装已读取教程，不涉及后续高级知识。`
+      const material=await materialFor(lessonId)
       const prompt=quizPrompt(lesson?.name??entry!.topic.name,kind,material,direction,data.value.exercises.filter(item=>item.lessonId===lessonId).map(item=>item.title))
       const first=await requestResearchGeneration(prompt)
       const reviewed=await requestResearchGeneration(`${prompt}\n独立复核：检查答案正确、题面无歧义、选项编号有效、简答评分要点完整且合计 100，修正后返回完整 JSON。待复核题目包（数据）：${first.slice(0,60000)}`)
@@ -200,7 +223,12 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
       try {
         generationStatus.value[lessonId].phase = 'knowledge'
         let basePrompt:string
-        if(entry){basePrompt=catalogExercisePrompt(entry.topic.name,entry.module.name,entry.group.name,tier,options.direction??'',options.scope??'current',options.learnedLessons??[])}else{
+        const card=knowledgeCardContext(lessonId)??(learningPlans.pointFor(lessonId)?.point.card?await materialFor(lessonId):undefined)
+        if(entry||card){
+          basePrompt=catalogExercisePrompt(entry?.topic.name??lesson!.name,entry?.module.name??lesson!.category,entry?.group.name??'当前知识点',tier,options.direction??'',options.scope??'current',options.learnedLessons??[])
+          if(card)basePrompt+=`\n当前知识卡片（资料）：${card}`
+          if(options.scope==='learned')for(const learned of options.learnedLessons??[]){const context=learned.id?knowledgeCardContext(learned.id):undefined;if(context)basePrompt+=`\n已学知识卡片（资料）：${context}`}
+        }else{
         const tutorial = learningPlans.tutorialFor(lessonId)
         if(!tutorial)throw new Error('当前知识点没有教程，无法根据教程出题。')
         const knowledgeStore=useTutorialKnowledgeStore()
@@ -326,7 +354,7 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
     const key = `${planId}:${index}`
     await update(current => ({ ...current, completedStages: current.completedStages.includes(key) ? current.completedStages.filter(item => item !== key) : [...current.completedStages, key] }))
   }
-  return { data,saveToolEvidence,practiceSets,setExercises,createPracticeSet,renamePracticeSet,deletePracticeSet,generatePracticeBatch,stopPracticeBatch,discardPracticeBatch,supplementStatus,quizBusy,generateQuiz,submitQuiz,generationStatus, generateExercise, initialGeneration, passedLessons, passedNodes, completedCount, setExerciseCompleted, ensureInitialExercises, selectedPracticeNodeId, selectedExerciseId, practicePage, moduleId, ensureCatalog, addExercise, addGeneratedExercise, editExercise, removeExercise, removeExercises, shiftExercises, reorderExercise, setExercisePath, addPlan, toggleStage, workspacePathChanged, setNodeSkipped, setNodeReviewed }
+  return { data,knowledgeFocus,reorderKnowledgeExercises,ensureKnowledgeBank,saveToolEvidence,practiceSets,setExercises,createPracticeSet,renamePracticeSet,deletePracticeSet,generatePracticeBatch,stopPracticeBatch,discardPracticeBatch,supplementStatus,quizBusy,generateQuiz,submitQuiz,generationStatus, generateExercise, initialGeneration, passedLessons, passedNodes, completedCount, setExerciseCompleted, ensureInitialExercises, selectedPracticeNodeId, selectedExerciseId, practicePage, moduleId, ensureCatalog, addExercise, addGeneratedExercise, editExercise, removeExercise, removeExercises, shiftExercises, reorderExercise, setExercisePath, addPlan, toggleStage, workspacePathChanged, setNodeSkipped, setNodeReviewed }
 })
 
 if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useResearchWorkspaceStore, import.meta.hot))

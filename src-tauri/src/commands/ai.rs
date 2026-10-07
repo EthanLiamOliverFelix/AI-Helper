@@ -4,6 +4,154 @@ use tauri::ipc::Channel;
 
 use super::network_client;
 
+fn decode_api_response(
+    status: reqwest::StatusCode,
+    content_type: &str,
+    raw: &[u8],
+) -> Result<Value, String> {
+    let text = String::from_utf8_lossy(raw);
+    let text = text.trim_start_matches('\u{feff}').trim();
+    let parsed = serde_json::from_str::<Value>(text);
+    // Check HTTP failure before JSON: gateways often return HTML or no body at all.
+    if !status.is_success() {
+        let hint = match status.as_u16() {
+            401 => "认证失败，请检查 API Key",
+            403 => "访问被拒绝，请检查模型权限或服务限制",
+            404 | 405 => "接口路径或协议不匹配，请检查 API 地址和协议设置",
+            429 => "请求限流或额度不足，请查看服务端额度并稍后重试",
+            500..=599 => "服务端或网关异常，请稍后重试并检查代理连接",
+            _ => "接口请求失败，请检查服务配置",
+        };
+        let message = parsed
+            .as_ref()
+            .ok()
+            .and_then(extract_api_error)
+            .map(|message| message.chars().take(500).collect::<String>());
+        return Err(match message {
+            Some(message) => format!("AI 接口 HTTP {status}：{message}；{hint}"),
+            None => format!("AI 接口 HTTP {status}：{hint}（错误响应未提供 JSON 错误信息）"),
+        });
+    }
+    if text.is_empty() {
+        return Err(format!(
+            "AI 接口 HTTP {status}：响应为空，未收到接口数据，请重试或检查服务与代理"
+        ));
+    }
+    let content_type = content_type.to_ascii_lowercase();
+    let prefix = text
+        .chars()
+        .take(100)
+        .collect::<String>()
+        .to_ascii_lowercase();
+    if content_type.contains("text/html")
+        || prefix.starts_with("<!doctype html")
+        || prefix.starts_with("<html")
+    {
+        return Err(format!(
+            "AI 接口 HTTP {status}：返回了 HTML 网页而非接口 JSON，请检查 API 地址、协议或网关代理"
+        ));
+    }
+    if content_type.contains("text/event-stream") || prefix.starts_with("data:") {
+        return Err(format!("AI 接口 HTTP {status}：当前非流式请求收到了 SSE 流式数据，请检查服务是否支持非流式响应"));
+    }
+    let body = parsed.map_err(|error| {
+        if error.is_eof() {
+            format!("AI 接口 HTTP {status}：响应 JSON 不完整，可能被服务端或代理截断；请重试（第 {} 行，第 {} 列）", error.line(), error.column())
+        } else {
+            format!("AI 接口 HTTP {status}：响应不是有效的接口 JSON，请检查地址、协议与服务兼容性（第 {} 行，第 {} 列）", error.line(), error.column())
+        }
+    })?;
+    if body.get("error").is_some_and(|error| !error.is_null())
+        || body
+            .get("code")
+            .and_then(Value::as_u64)
+            .is_some_and(|code| code >= 400)
+    {
+        let message = extract_api_error(&body).unwrap_or("服务返回错误对象，但没有提供错误说明");
+        return Err(format!(
+            "AI 接口 HTTP {status}：{}",
+            message.chars().take(500).collect::<String>()
+        ));
+    }
+    Ok(body)
+}
+
+fn body_failure_kind(timeout: bool, causes: &str) -> &'static str {
+    let causes = causes.to_ascii_lowercase();
+    if timeout || causes.contains("timed out") || causes.contains("timeout") {
+        "响应读取超时；模型生成耗时超过请求期限，或服务长时间没有继续返回数据"
+    } else if causes.contains("incompletemessage")
+        || causes.contains("incomplete message")
+        || causes.contains("unexpected eof")
+        || causes.contains("end of file")
+    {
+        "响应提前结束；服务或代理关闭了连接，正文尚未完整传输"
+    } else if causes.contains("reset")
+        || causes.contains("broken pipe")
+        || causes.contains("aborted")
+    {
+        "连接被中断；请检查服务端或代理连接"
+    } else if causes.contains("gzip")
+        || causes.contains("brotli")
+        || causes.contains("deflate")
+        || causes.contains("decompress")
+    {
+        "响应压缩解码失败；请检查网关的压缩编码设置"
+    } else if causes.contains("chunk")
+        || causes.contains("http2")
+        || causes.contains("http/2")
+        || causes.contains("protocol")
+        || causes.contains("frame")
+    {
+        "HTTP 传输格式异常；请检查服务或代理的分块传输与协议兼容性"
+    } else {
+        "响应传输失败；底层错误未能明确分类，请检查服务与代理"
+    }
+}
+
+fn body_read_error(
+    error: &reqwest::Error,
+    status: reqwest::StatusCode,
+    received: usize,
+    expected: Option<u64>,
+    elapsed: std::time::Duration,
+) -> String {
+    use std::error::Error;
+    // Inspect the cause chain, but never display raw bodies, URLs or credentials.
+    let mut causes = String::new();
+    let mut cause = error.source();
+    while let Some(value) = cause {
+        causes.push_str(&format!("{value:?} {value} "));
+        cause = value.source();
+    }
+    let kind = body_failure_kind(error.is_timeout(), &causes);
+    let expected = expected
+        .map(|bytes| format!("，服务声明 {bytes} 字节"))
+        .unwrap_or_default();
+    format!("AI 接口 HTTP {status}：{kind}（正文读取 {:.1} 秒，已收到 {received} 字节{expected}）。尚未进入生成内容解析。", elapsed.as_secs_f64())
+}
+
+async fn read_api_response(mut response: reqwest::Response) -> Result<Value, String> {
+    let status = response.status();
+    let content_type = response
+        .headers()
+        .get(reqwest::header::CONTENT_TYPE)
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or("")
+        .to_string();
+    let expected = response.content_length();
+    let started = std::time::Instant::now();
+    let mut raw = Vec::new();
+    while let Some(chunk) = response
+        .chunk()
+        .await
+        .map_err(|error| body_read_error(&error, status, raw.len(), expected, started.elapsed()))?
+    {
+        raw.extend_from_slice(&chunk);
+    }
+    decode_api_response(status, &content_type, &raw)
+}
+
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AiMessage {
@@ -250,15 +398,7 @@ pub async fn list_ai_models(endpoint: String, api_key: String) -> Result<Vec<Str
             };
             format!("获取模型列表失败{proxy_hint}: {e}")
         })?;
-    let status = response.status();
-    let body: Value = response
-        .json()
-        .await
-        .map_err(|e| format!("模型列表返回内容不是有效 JSON: {e}"))?;
-    if !status.is_success() {
-        let message = extract_api_error(&body).unwrap_or("未知 API 错误");
-        return Err(format!("模型列表 API {status}: {message}"));
-    }
+    let body = read_api_response(response).await?;
 
     let models = extract_model_ids(&body);
     if models.is_empty() {
@@ -277,6 +417,7 @@ pub async fn ai_chat(
     messages: Vec<AiMessage>,
     context: String,
     previous_response_id: Option<String>,
+    request_timeout_seconds: Option<u64>,
 ) -> Result<AiChatResult, String> {
     if endpoint.trim().is_empty() || model.trim().is_empty() {
         return Err("请配置 API 地址和模型".into());
@@ -296,7 +437,10 @@ pub async fn ai_chat(
     );
     let (client_builder, proxy_configured) = network_client::builder();
     let response = client_builder
-        .timeout(std::time::Duration::from_secs(120))
+        .connect_timeout(std::time::Duration::from_secs(30))
+        .timeout(std::time::Duration::from_secs(
+            request_timeout_seconds.unwrap_or(120).clamp(30, 600),
+        ))
         .build()
         .map_err(|e| format!("创建 AI 客户端失败: {}", e))?
         .post(url)
@@ -312,15 +456,7 @@ pub async fn ai_chat(
             };
             format!("AI 请求失败{proxy_hint}: {e}")
         })?;
-    let status = response.status();
-    let body: Value = response
-        .json()
-        .await
-        .map_err(|e| format!("AI 返回内容不是有效 JSON: {}", e))?;
-    if !status.is_success() {
-        let message = extract_api_error(&body).unwrap_or("未知 API 错误");
-        return Err(format!("AI API {}: {}", status, message));
-    }
+    let body = read_api_response(response).await?;
     let text = response_text(&body, &protocol);
     if text.trim().is_empty() {
         return Err("模型没有返回文本内容".into());
@@ -378,14 +514,10 @@ pub async fn ai_chat_stream(
         })?;
     let status = response.status();
     if !status.is_success() {
-        let body: Value = response
-            .json()
+        return Err(read_api_response(response)
             .await
-            .map_err(|e| format!("AI 错误响应不是有效 JSON: {e}"))?;
-        return Err(format!(
-            "AI API {status}: {}",
-            extract_api_error(&body).unwrap_or("未知 API 错误")
-        ));
+            .err()
+            .unwrap_or_else(|| format!("AI 接口 HTTP {status}：请求失败")));
     }
 
     let is_event_stream = response
@@ -394,10 +526,7 @@ pub async fn ai_chat_stream(
         .and_then(|value| value.to_str().ok())
         .is_some_and(|value| value.contains("text/event-stream"));
     if !is_event_stream {
-        let body: Value = response
-            .json()
-            .await
-            .map_err(|e| format!("AI 返回内容不是有效 JSON: {e}"))?;
+        let body = read_api_response(response).await?;
         let text = response_text(&body, &protocol);
         if text.trim().is_empty() {
             return Err("模型没有返回文本内容".into());
@@ -438,6 +567,141 @@ pub async fn ai_chat_stream(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn distinguishes_body_transport_failure_causes() {
+        assert!(body_failure_kind(true, "Decode").contains("超时"));
+        assert!(
+            body_failure_kind(false, "hyper::Error(Body, IncompleteMessage)").contains("提前结束")
+        );
+        assert!(body_failure_kind(false, "connection reset by peer").contains("连接被中断"));
+        assert!(body_failure_kind(false, "gzip decompression failed").contains("压缩解码"));
+        assert!(body_failure_kind(false, "invalid chunk size").contains("传输格式"));
+    }
+
+    async fn mock_body_response(
+        wire: &'static [u8],
+        timeout: std::time::Duration,
+        keep_open: std::time::Duration,
+    ) -> reqwest::Response {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            socket
+                .set_read_timeout(Some(std::time::Duration::from_secs(2)))
+                .unwrap();
+            let mut request = [0u8; 4096];
+            socket.read(&mut request).unwrap();
+            socket.write_all(wire).unwrap();
+            socket.flush().unwrap();
+            std::thread::sleep(keep_open);
+        });
+        reqwest::Client::builder()
+            .no_proxy()
+            .timeout(timeout)
+            .build()
+            .unwrap()
+            .get(format!("http://{address}"))
+            .send()
+            .await
+            .unwrap()
+    }
+
+    #[tokio::test]
+    async fn diagnoses_200_responses_with_real_truncated_and_stalled_bodies() {
+        let response = mock_body_response(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\nConnection: close\r\n\r\n{\"choices\":", std::time::Duration::from_secs(2), std::time::Duration::ZERO).await;
+        let error = read_api_response(response).await.unwrap_err();
+        assert!(error.contains("200"));
+        assert!(error.contains("提前结束"), "{error}");
+        assert!(error.contains("服务声明 100 字节"));
+        let response = mock_body_response(
+            b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{",
+            std::time::Duration::from_millis(400),
+            std::time::Duration::from_millis(900),
+        )
+        .await;
+        let error = read_api_response(response).await.unwrap_err();
+        assert!(error.contains("超时"), "{error}");
+        assert!(error.contains("已收到 1 字节"));
+        assert!(!error.contains("127.0.0.1"));
+    }
+
+    #[test]
+    fn preserves_http_errors_even_when_gateway_returns_html_or_empty_body() {
+        let error = decode_api_response(
+            reqwest::StatusCode::BAD_GATEWAY,
+            "text/html",
+            b"<html>gateway</html>",
+        )
+        .unwrap_err();
+        assert!(error.contains("502"));
+        assert!(error.contains("网关"));
+        assert!(!error.contains("有效 JSON"));
+        let error = decode_api_response(reqwest::StatusCode::UNAUTHORIZED, "", b"").unwrap_err();
+        assert!(error.contains("401"));
+        assert!(error.contains("API Key"));
+        let error = decode_api_response(
+            reqwest::StatusCode::TOO_MANY_REQUESTS,
+            "application/json",
+            br#"{"error":{"message":"quota exceeded"}}"#,
+        )
+        .unwrap_err();
+        assert!(error.contains("429"));
+        assert!(error.contains("quota exceeded"));
+    }
+
+    #[test]
+    fn distinguishes_empty_html_sse_and_truncated_success_responses() {
+        let status = reqwest::StatusCode::OK;
+        assert!(decode_api_response(status, "application/json", b"  ")
+            .unwrap_err()
+            .contains("响应为空"));
+        assert!(
+            decode_api_response(status, "text/html", b"<html>login</html>")
+                .unwrap_err()
+                .contains("HTML")
+        );
+        assert!(decode_api_response(status, "", b"<!DOCTYPE html>")
+            .unwrap_err()
+            .contains("HTML"));
+        assert!(
+            decode_api_response(status, "text/event-stream", b"data: {}\n\n")
+                .unwrap_err()
+                .contains("SSE")
+        );
+        assert!(
+            decode_api_response(status, "application/json", br#"{"choices": ["#)
+                .unwrap_err()
+                .contains("不完整")
+        );
+        assert!(decode_api_response(status, "text/plain", b"gateway busy")
+            .unwrap_err()
+            .contains("接口 JSON"));
+    }
+
+    #[test]
+    fn accepts_valid_json_without_strict_mime_and_detects_embedded_service_errors() {
+        let status = reqwest::StatusCode::OK;
+        let body =
+            decode_api_response(status, "text/plain", br#"{"message":"ok","choices":[]}"#).unwrap();
+        assert_eq!(body["message"], "ok");
+        assert!(decode_api_response(
+            status,
+            "application/json",
+            br#"{"error":{"message":"model unavailable"}}"#
+        )
+        .unwrap_err()
+        .contains("model unavailable"));
+        assert!(decode_api_response(
+            status,
+            "application/json",
+            br#"{"code":401,"msg":"bad key"}"#
+        )
+        .unwrap_err()
+        .contains("bad key"));
+    }
 
     #[test]
     fn builds_protocol_endpoints_without_duplicate_suffixes() {

@@ -1,12 +1,11 @@
 <script setup lang="ts">
-import ExerciseCompletion from './ExerciseCompletion.vue'
 import CurriculumNavigator from './CurriculumNavigator.vue'
-import { TENSOR_LESSON_CHAPTERS, curriculumEntry } from '../data/researchCatalog'
+import { TENSOR_LESSON_CHAPTERS } from '../data/researchCatalog'
 import { RESEARCH_PRACTICE_NODES, practiceNodeLocked, type ResearchPracticeNode } from '../data/researchPracticeTree'
 import { useLearningPlanStore, BUILTIN_PLAN_ID } from '../stores/learningPlanStore'
-import ExerciseDirectoryManager from './ExerciseDirectoryManager.vue'
+import KnowledgePointManager from './KnowledgePointManager.vue'
 import UserPlanNavigator from './UserPlanNavigator.vue'
-import { computed, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
 import { TENSOR_LESSONS } from '../data/researchCurriculum'
 import { useResearchStore } from '../stores/researchStore'
 import { useWorkbenchStore } from '../stores/workbenchStore'
@@ -18,12 +17,8 @@ const plans=useLearningPlanStore()
 const research = useResearchStore()
 const workbench = useWorkbenchStore()
 const workspace = useResearchWorkspaceStore()
-const planLessons=computed(()=>plans.selectedPlan?plans.selectedPlan.modules.flatMap(module=>module.points.map(point=>point.lesson)):TENSOR_LESSONS)
-const managedLessonIds=computed(()=>[...new Set([...planLessons.value.map(lesson=>lesson.id),...(plans.selectedPlanId===BUILTIN_PLAN_ID?workspace.data.exercises.filter(item=>!item.practiceSetId&&item.quiz&&curriculumEntry(item.lessonId)).map(item=>item.lessonId):[])])])
 const props = defineProps<{ practice?: boolean }>()
 const tensorNodes=RESEARCH_PRACTICE_NODES.filter(node=>TENSOR_LESSONS.some(lesson=>lesson.id===node.id))
-const expanded = ref<Record<string, boolean>>({ tensor: true })
-
 function selectLesson(id: string) {
   const node = RESEARCH_PRACTICE_NODES.find(item => item.id === id)
   if (node && locked(node)) return
@@ -34,36 +29,8 @@ function selectLesson(id: string) {
   else workbench.openLearning()
 }
 const locked = (node: ResearchPracticeNode) => practiceNodeLocked(node, workspace.passedLessons, workspace.passedNodes, workspace.data.skippedNodes)
-const draggedExercise = ref<{ id: string; lessonId: string } | null>(null)
 const directoryError = ref('')
 watch(() => props.practice, () => { workspace.ensureCatalog().catch(cause => { directoryError.value = String(cause) }) }, { immediate: true })
-const dropTarget = ref<{ id: string; placement: 'before' | 'after' } | null>(null)
-function dragOver(event: DragEvent, id: string) {
-  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
-  dropTarget.value = { id, placement: event.clientY < rect.top + rect.height / 2 ? 'before' : 'after' }
-}
-
-function nodeOpen(id: string) { return expanded.value[id] ?? workspace.selectedPracticeNodeId === id }
-function exercisesFor(id: string) { return workspace.data.exercises.filter(item => !item.practiceSetId && item.lessonId === id && item.source !== 'builtin') }
-function exerciseProgress(id: string) {
-  const exercises = exercisesFor(id)
-  const completed = exercises.filter(item => workspace.data.completedExercises.includes(item.id)).length
-  return `${completed}/${exercises.length}`
-}
-function selectExercise(node: ResearchPracticeNode, id: string) {
-  selectNode(node); workspace.selectedExerciseId = id; expanded.value[node.id] = true
-}
-function generateFor(node: ResearchPracticeNode) { selectNode(node); workspace.practicePage = 'generate' }
-function dragStart(event: DragEvent, lessonId: string, id: string) {
-  draggedExercise.value = { lessonId, id }; event.dataTransfer?.setData('text/plain', id)
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
-}
-async function dropExercise(lessonId: string, beforeId: string) {
-  const dragged = draggedExercise.value; const placement = dropTarget.value?.id === beforeId ? dropTarget.value.placement : 'before'
-  draggedExercise.value = null; dropTarget.value = null; directoryError.value = ''
-  if (!dragged || dragged.lessonId !== lessonId) return
-  try { await workspace.reorderExercise(lessonId, dragged.id, beforeId, placement) } catch (cause) { directoryError.value = String(cause) }
-}
 function selectNode(node: ResearchPracticeNode) {
   if (locked(node)) return
   plans.selectedCatalogId=''
@@ -83,27 +50,22 @@ function changePlan() {
   if(props.practice)openResearchPractice(workbench);else workbench.openLearning()
 }
 function newPlan(){plans.manager={kind:'plan'};if(props.practice)openResearchPractice(workbench);else workbench.openLearning()}
+function newPoint(){manageExercises.value=false;plans.manager={kind:'point'};if(props.practice)openResearchPractice(workbench);else workbench.openLearning()}
 function overview() { plans.selectedCatalogId=''; workspace.selectedPracticeNodeId = ""; workspace.practicePage = "detail"; openResearchPractice(workbench) }
 </script>
 
 <template>
   <nav class="research-navigator" :aria-label="practice ? '技能树练习与项目目录' : '科研教程目录'">
-    <div class="navigator-group"><i class="codicon codicon-library" aria-hidden="true" /><strong>{{ practice ? '练习与项目导航' : '学习计划' }}</strong><button v-if="practice" class="batch-manage" :aria-pressed="manageExercises" @click="manageExercises=!manageExercises"><i class="codicon" :class="manageExercises ? 'codicon-check' : 'codicon-checklist'" aria-hidden="true" />{{manageExercises?'完成管理':'批量管理'}}</button><span v-else>先读后练</span></div>
+    <div class="navigator-group"><i class="codicon codicon-library" aria-hidden="true" /><strong>{{ practice ? '学习目录' : '学习计划' }}</strong><template v-if="plans.selectedPlan"><button class="batch-manage" @click="newPoint"><i class="codicon codicon-add" aria-hidden="true" />添加知识点</button><button class="batch-manage" :aria-pressed="manageExercises" @click="manageExercises=!manageExercises"><i class="codicon" :class="manageExercises ? 'codicon-check' : 'codicon-checklist'" aria-hidden="true" />{{manageExercises?'完成管理':'批量管理'}}</button></template></div>
     <div class="plan-picker"><select v-model="plans.selectedPlanId" aria-label="选择学习计划" @change="changePlan"><option :value="BUILTIN_PLAN_ID">AI 科研学习 · 推荐计划</option><option v-for="plan in plans.plans" :key="plan.id" :value="plan.id">{{plan.name}}</option></select><button title="创建学习计划" aria-label="创建学习计划" @click="newPlan">＋</button></div>
 
-    <ExerciseDirectoryManager v-if="practice && manageExercises" :lesson-ids="managedLessonIds" />
+    <KnowledgePointManager v-if="plans.selectedPlan && manageExercises" />
     <UserPlanNavigator v-else-if="plans.selectedPlanId!==BUILTIN_PLAN_ID" :practice="practice" />
     <template v-else>
-      <button v-if="practice" class="module-button skill-tree-entry" type="button" @click="overview"><span>知识点技能树展示</span><i class="codicon codicon-arrow-right" aria-hidden="true" /></button>
+      <button v-if="practice" class="module-button skill-tree-entry" type="button" @click="overview"><span>知识点技能树</span><i class="codicon codicon-arrow-right" aria-hidden="true" /></button>
       <CurriculumNavigator :practice="practice">
         <template #tensor="{chapterId,query}">
-          <div v-if="practice" class="tensor-exercises"><div v-for="node in tensorNodes.filter(item=>TENSOR_LESSON_CHAPTERS[item.id]===chapterId&&(!query||item.name.toLocaleLowerCase().includes(query)))" :key="node.id" class="practice-node">
-              <div class="node-row"><button v-if="node.kind === 'lesson'" class="expand-node" :aria-label="`展开${node.name}题目`" :aria-expanded="nodeOpen(node.id)" @click="expanded[node.id] = !nodeOpen(node.id)"><i class="codicon" :class="nodeOpen(node.id) ? 'codicon-chevron-down' : 'codicon-chevron-right'" /></button><button class="lesson-button" :disabled="locked(node)" :class="{selected: workspace.selectedPracticeNodeId === node.id}" @click="selectNode(node); expanded[node.id] = true"><span class="lesson-name">{{ node.name }}</span><small :title="node.kind === 'lesson' ? '当前题单：已完成 / 全部习题（不含例题）' : undefined">{{ node.kind === 'lesson' ? exerciseProgress(node.id) : node.kind === 'project' ? '项目' : '规划' }}</small><span v-if="locked(node)">🔒</span></button></div>
-              <div v-if="node.kind === 'lesson' && nodeOpen(node.id)" class="exercise-directory">
-                <button v-for="(exercise, index) in exercisesFor(node.id)" :key="exercise.id" class="exercise-item" :disabled="locked(node)" :draggable="!locked(node)" :class="{'drop-before': dropTarget?.id === exercise.id && dropTarget.placement === 'before', 'drop-after': dropTarget?.id === exercise.id && dropTarget.placement === 'after', selected: workspace.selectedPracticeNodeId === node.id && workspace.practicePage === 'detail' && (workspace.selectedExerciseId === exercise.id || (!exercisesFor(node.id).some(item => item.id === workspace.selectedExerciseId) && index === 0))}" :title="exercise.title + ' · 拖动到同一知识点中的题目前后排序'" @click="selectExercise(node, exercise.id)" @dragstart.stop="dragStart($event, node.id, exercise.id)" @dragend="draggedExercise = null; dropTarget = null" @dragover.prevent="dragOver($event, exercise.id)" @drop.prevent.stop="dropExercise(node.id, exercise.id)"><span class="lesson-name">{{ exercise.title }}</span><ExerciseCompletion :id="exercise.id" /></button>
-                <button class="new-exercise" :disabled="locked(node)" @click="generateFor(node)">＋ 生成新练习</button>
-              </div>
-          </div></div>
+          <div v-if="practice" class="tensor-exercises"><button v-for="node in tensorNodes.filter(item=>TENSOR_LESSON_CHAPTERS[item.id]===chapterId&&(!query||item.name.toLocaleLowerCase().includes(query)))" :key="node.id" class="lesson-button" :disabled="locked(node)" :class="{selected:workspace.selectedPracticeNodeId===node.id}" @click="selectNode(node)"><span class="lesson-name">{{node.name}}</span><small>{{workspace.passedLessons.includes(node.id)?'已通过':locked(node)?'前置未完成':''}}</small></button></div>
           <div v-else class="lesson-list">
         <button v-for="(lesson, index) in TENSOR_LESSONS.filter(item=>TENSOR_LESSON_CHAPTERS[item.id]===chapterId&&(!query||item.name.toLocaleLowerCase().includes(query)))" :key="lesson.id" type="button" class="lesson-button" :class="{ selected: !plans.selectedCatalog && research.selectedId === lesson.id }" :disabled="locked(RESEARCH_PRACTICE_NODES.find(node => node.id === lesson.id)!)" :aria-current="!plans.selectedCatalog && research.selectedId === lesson.id ? 'page' : undefined" @click="selectLesson(lesson.id)">
           <span class="lesson-index">{{ String(index + 1).padStart(2, '0') }}</span>

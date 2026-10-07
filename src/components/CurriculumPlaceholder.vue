@@ -36,10 +36,10 @@ function navigate(event:MouseEvent){
 }
 </script>
 <template>
-  <article v-if="plans.selectedCatalog" class="curriculum-placeholder" @click="navigate">
-    <nav aria-label="知识点路径">{{plans.selectedCatalog.module.stage==='common'?'基础通用知识':'拓展方向'}} · {{plans.selectedCatalog.module.name}}<template v-if="plans.selectedCatalog.group.name!==plans.selectedCatalog.module.name"> · {{plans.selectedCatalog.group.name}}</template></nav>
-    <h1>{{full&&chapter&&!practice?chapter.title:plans.selectedCatalog.topic.name}}</h1>
-    <span v-if="!lesson" class="status">{{practice?'题单待编写':'教程待编写'}}</span>
+  <article v-if="plans.selectedCatalog" class="curriculum-placeholder" :class="{'practice-node':practice}" @click="navigate">
+    <nav v-if="!practice" aria-label="知识点路径">{{plans.selectedCatalog.module.stage==='common'?'基础通用知识':'拓展方向'}} · {{plans.selectedCatalog.module.name}}<template v-if="plans.selectedCatalog.group.name!==plans.selectedCatalog.module.name"> · {{plans.selectedCatalog.group.name}}</template></nav>
+    <h1 v-if="!practice">{{full&&chapter?chapter.title:plans.selectedCatalog.topic.name}}</h1>
+    <span v-if="!lesson&&!practice" class="status">{{practice?'题单待编写':'教程待编写'}}</span>
     <template v-if="lesson&&!practice">
       <div v-if="chapter" class="chapter-navigation"><span>{{chapter.title}}</span><button @click="full=!full">{{full?'仅看当前知识点':'阅读完整小章'}}</button></div>
       <ResearchStatement :key="lesson.id" :text="layout.body" />
@@ -72,3 +72,5 @@ function navigate(event:MouseEvent){
 </style>
 
 
+
+<style scoped>.curriculum-placeholder.practice-node{display:flex;flex-direction:column;overflow:hidden;padding:24px;height:100%;min-height:0}.practice-node>.knowledge-workspace{flex:1;min-height:0}@media(max-width:700px){.curriculum-placeholder.practice-node{padding:16px}}</style>

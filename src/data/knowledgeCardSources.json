@@ -1,0 +1,646 @@
+{
+  "python": {
+    "title": "Python：变量、数字与字符串",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/introduction.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "paths": {
+    "title": "Python pathlib：路径与文件操作",
+    "url": "https://docs.python.org/zh-cn/3/library/pathlib.html",
+    "language": "中文",
+    "level": "参考",
+    "checkedAt": "2026-10-06"
+  },
+  "venv": {
+    "title": "Python：虚拟环境和包",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/venv.html",
+    "language": "中文",
+    "level": "入门",
+    "checkedAt": "2026-10-06"
+  },
+  "tools": {
+    "title": "MIT：终端与 Shell 操作",
+    "url": "https://missing.csail.mit.edu/2020/course-shell/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "git": {
+    "title": "MIT：Git 版本管理与差异检查",
+    "url": "https://missing.csail.mit.edu/2020/version-control/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "linear": {
+    "title": "Deep Learning：线性代数详情章",
+    "url": "https://www.deeplearningbook.org/contents/linear_algebra.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "calculus": {
+    "title": "动手学深度学习：导数与微积分",
+    "url": "https://d2l.ai/chapter_preliminaries/calculus.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "stats": {
+    "title": "动手学深度学习：概率与统计",
+    "url": "https://d2l.ai/chapter_preliminaries/probability.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "scipy": {
+    "title": "SciPy 官方统计教程",
+    "url": "https://docs.scipy.org/doc/scipy/tutorial/stats.html",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "d2l": {
+    "title": "动手学深度学习：向量、矩阵与线性代数",
+    "url": "https://d2l.ai/chapter_preliminaries/linear-algebra.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "dlbook": {
+    "title": "Deep Learning：概率与信息论详情章",
+    "url": "https://www.deeplearningbook.org/contents/prob.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "numpy": {
+    "title": "NumPy 官方零基础数组指南",
+    "url": "https://numpy.org/doc/stable/user/absolute_beginners.html",
+    "language": "英文",
+    "level": "入门",
+    "checkedAt": "2026-10-06"
+  },
+  "pandas": {
+    "title": "pandas：表格与 DataFrame",
+    "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/01_table_oriented.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "plots": {
+    "title": "Matplotlib：Pyplot 绘图例子",
+    "url": "https://matplotlib.org/stable/tutorials/pyplot.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "preprocess": {
+    "title": "scikit-learn：预处理",
+    "url": "https://scikit-learn.org/stable/modules/preprocessing.html",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "sklearn": {
+    "title": "scikit-learn：数据划分与交叉验证",
+    "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "metrics": {
+    "title": "scikit-learn：评测指标与评分",
+    "url": "https://scikit-learn.org/stable/modules/model_evaluation.html",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "torch": {
+    "title": "PyTorch：损失、优化与训练循环",
+    "url": "https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "tensor": {
+    "title": "PyTorch 官方 Tensor 入门",
+    "url": "https://docs.pytorch.org/tutorials/beginner/basics/tensorqs_tutorial.html",
+    "language": "英文",
+    "level": "入门",
+    "checkedAt": "2026-10-06"
+  },
+  "checkpoint": {
+    "title": "PyTorch：模型保存与加载",
+    "url": "https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "amp": {
+    "title": "PyTorch：自动混合精度",
+    "url": "https://docs.pytorch.org/tutorials/recipes/recipes/amp_recipe.html",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "profiler": {
+    "title": "PyTorch Profiler 使用指南",
+    "url": "https://docs.pytorch.org/tutorials/recipes/recipes/profiler_recipe.html",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "checklist": {
+    "title": "NeurIPS：研究报告与可复现性检查清单",
+    "url": "https://neurips.cc/public/guides/PaperChecklist",
+    "language": "英文",
+    "level": "参考",
+    "checkedAt": "2026-10-06"
+  },
+  "nlp": {
+    "title": "Hugging Face：语言模型课程",
+    "url": "https://huggingface.co/learn/llm-course/en/chapter1/1",
+    "language": "英文",
+    "level": "课程",
+    "checkedAt": "2026-10-06"
+  },
+  "vision": {
+    "title": "CS231n：卷积、池化与卷积网络",
+    "url": "https://cs231n.github.io/convolutional-networks/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "simclr": {
+    "title": "SimCLR：原论文详情页",
+    "url": "https://arxiv.org/abs/2002.05709",
+    "language": "英文",
+    "level": "原论文",
+    "checkedAt": "2026-10-06"
+  },
+  "diffusion": {
+    "title": "Hugging Face：训练 Diffusion 模型",
+    "url": "https://huggingface.co/docs/diffusers/en/tutorials/basic_training",
+    "language": "英文",
+    "level": "实践",
+    "checkedAt": "2026-10-06"
+  },
+  "ddpm": {
+    "title": "DDPM 原论文",
+    "url": "https://arxiv.org/abs/2006.11239",
+    "language": "英文",
+    "level": "原论文",
+    "checkedAt": "2026-10-06"
+  },
+  "graph": {
+    "title": "PyTorch Geometric：图学习入门",
+    "url": "https://pytorch-geometric.readthedocs.io/en/latest/get_started/introduction.html",
+    "language": "英文",
+    "level": "入门",
+    "checkedAt": "2026-10-06"
+  },
+  "rl": {
+    "title": "Hugging Face：深度强化学习课程",
+    "url": "https://huggingface.co/learn/deep-rl-course/en/unit1/introduction",
+    "language": "英文",
+    "level": "课程",
+    "checkedAt": "2026-10-06"
+  },
+  "gym": {
+    "title": "Gymnasium：环境交互接口",
+    "url": "https://gymnasium.farama.org/introduction/basic_usage/",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "rag": {
+    "title": "LlamaIndex：RAG 流程入门",
+    "url": "https://developers.llamaindex.ai/python/framework/understanding/rag/",
+    "language": "英文",
+    "level": "入门",
+    "checkedAt": "2026-10-06"
+  },
+  "agent": {
+    "title": "LlamaIndex：Agent 与工作流",
+    "url": "https://developers.llamaindex.ai/python/framework/understanding/agent/",
+    "language": "英文",
+    "level": "实践",
+    "checkedAt": "2026-10-06"
+  },
+  "security": {
+    "title": "OWASP：大模型应用风险与防护",
+    "url": "https://owasp.org/projects/top-10-for-large-language-model-applications",
+    "language": "英文",
+    "level": "参考",
+    "checkedAt": "2026-10-06"
+  },
+  "captum": {
+    "title": "Captum：模型解释入门",
+    "url": "https://captum.ai/docs/introduction",
+    "language": "英文",
+    "level": "库参考",
+    "checkedAt": "2026-10-06"
+  },
+  "monai": {
+    "title": "MONAI：3D 脾脏分割完整实验",
+    "url": "https://github.com/Project-MONAI/tutorials/blob/main/3d_segmentation/spleen_segmentation_3d.ipynb",
+    "language": "英文",
+    "level": "实践",
+    "checkedAt": "2026-10-06"
+  },
+  "flower": {
+    "title": "Flower：联邦训练入门",
+    "url": "https://flower.ai/docs/framework/tutorial-series-get-started-with-flower-pytorch.html",
+    "language": "英文",
+    "level": "实践",
+    "checkedAt": "2026-10-06"
+  },
+  "paper-reading": {
+    "title": "How to Read a Paper：论文阅读方法",
+    "url": "https://web.stanford.edu/class/ee384m/Handouts/HowtoReadPaper.pdf",
+    "language": "英文",
+    "level": "阅读方法",
+    "checkedAt": "2026-10-06"
+  },
+  "clip": {
+    "title": "CLIP：自然语言监督下的视觉表示学习",
+    "url": "https://arxiv.org/abs/2103.00020",
+    "language": "英文",
+    "level": "原论文",
+    "checkedAt": "2026-10-06"
+  },
+  "py-intro": {
+    "title": "Python：变量、数字与字符串",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/introduction.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-data": {
+    "title": "Python：列表、元组、集合与字典",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/datastructures.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-flow": {
+    "title": "Python：条件、循环与函数",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/controlflow.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-modules": {
+    "title": "Python：模块与导入",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/modules.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-files": {
+    "title": "Python：文件读写与格式化",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/inputoutput.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-errors": {
+    "title": "Python：错误与异常处理",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/errors.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-classes": {
+    "title": "Python：类、实例与作用域",
+    "url": "https://docs.python.org/zh-cn/3/tutorial/classes.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-copy": {
+    "title": "Python：浅复制与深复制",
+    "url": "https://docs.python.org/zh-cn/3/library/copy.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-random": {
+    "title": "Python random：随机采样与状态",
+    "url": "https://docs.python.org/zh-cn/3/library/random.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "py-json": {
+    "title": "Python：JSON 编码与解码",
+    "url": "https://docs.python.org/zh-cn/3/library/json.html",
+    "language": "中文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "shell": {
+    "title": "MIT：终端与 Shell 操作",
+    "url": "https://missing.csail.mit.edu/2020/course-shell/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "editor": {
+    "title": "MIT：编辑器与代码编辑",
+    "url": "https://missing.csail.mit.edu/2020/editors/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "debug": {
+    "title": "MIT：调试与性能分析",
+    "url": "https://missing.csail.mit.edu/2020/debugging-profiling/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "git-detail": {
+    "title": "MIT：Git 版本管理与差异检查",
+    "url": "https://missing.csail.mit.edu/2020/version-control/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "math-linear": {
+    "title": "动手学深度学习：向量、矩阵与线性代数",
+    "url": "https://d2l.ai/chapter_preliminaries/linear-algebra.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "math-calculus": {
+    "title": "动手学深度学习：导数与微积分",
+    "url": "https://d2l.ai/chapter_preliminaries/calculus.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "math-prob": {
+    "title": "动手学深度学习：概率与统计",
+    "url": "https://d2l.ai/chapter_preliminaries/probability.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "math-info": {
+    "title": "动手学深度学习：信息论",
+    "url": "https://d2l.ai/chapter_appendix-mathematics-for-deep-learning/information-theory.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "book-linear": {
+    "title": "Deep Learning：线性代数详情章",
+    "url": "https://www.deeplearningbook.org/contents/linear_algebra.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "book-prob": {
+    "title": "Deep Learning：概率与信息论详情章",
+    "url": "https://www.deeplearningbook.org/contents/prob.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "book-numerical": {
+    "title": "Deep Learning：数值计算与优化详情章",
+    "url": "https://www.deeplearningbook.org/contents/numerical.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "np-index": {
+    "title": "NumPy：数组索引与切片",
+    "url": "https://numpy.org/doc/stable/user/basics.indexing.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "np-broadcast": {
+    "title": "NumPy：广播规则",
+    "url": "https://numpy.org/doc/stable/user/basics.broadcasting.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "np-random": {
+    "title": "NumPy：随机生成器与采样",
+    "url": "https://numpy.org/doc/stable/reference/random/generator.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "pd-table": {
+    "title": "pandas：表格与 DataFrame",
+    "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/01_table_oriented.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "pd-read": {
+    "title": "pandas：读取与写入表格",
+    "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/02_read_write.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "pd-select": {
+    "title": "pandas：选择行列与条件过滤",
+    "url": "https://pandas.pydata.org/docs/getting_started/intro_tutorials/03_subset_data.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "plot-detail": {
+    "title": "Matplotlib：Pyplot 绘图例子",
+    "url": "https://matplotlib.org/stable/tutorials/pyplot.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "torch-grad": {
+    "title": "PyTorch：自动微分与计算图",
+    "url": "https://docs.pytorch.org/tutorials/beginner/basics/autogradqs_tutorial.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "torch-train": {
+    "title": "PyTorch：损失、优化与训练循环",
+    "url": "https://docs.pytorch.org/tutorials/beginner/basics/optimization_tutorial.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "torch-model": {
+    "title": "PyTorch：构建神经网络",
+    "url": "https://docs.pytorch.org/tutorials/beginner/basics/buildmodel_tutorial.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "torch-data": {
+    "title": "PyTorch：Dataset 与 DataLoader",
+    "url": "https://docs.pytorch.org/tutorials/beginner/basics/data_tutorial.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-linear": {
+    "title": "scikit-learn：线性回归、逻辑回归与正则化",
+    "url": "https://scikit-learn.org/stable/modules/linear_model.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-cv": {
+    "title": "scikit-learn：数据划分与交叉验证",
+    "url": "https://scikit-learn.org/stable/modules/cross_validation.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-cluster": {
+    "title": "scikit-learn：聚类算法与评测",
+    "url": "https://scikit-learn.org/stable/modules/clustering.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-decomp": {
+    "title": "scikit-learn：矩阵分解与降维",
+    "url": "https://scikit-learn.org/stable/modules/decomposition.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-pitfalls": {
+    "title": "scikit-learn：预处理与数据泄漏陷阱",
+    "url": "https://scikit-learn.org/stable/common_pitfalls.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-calibration": {
+    "title": "scikit-learn：概率校准",
+    "url": "https://scikit-learn.org/stable/modules/calibration.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "cv-conv": {
+    "title": "CS231n：卷积、池化与卷积网络",
+    "url": "https://cs231n.github.io/convolutional-networks/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "cv-transfer": {
+    "title": "CS231n：迁移学习与微调",
+    "url": "https://cs231n.github.io/transfer-learning/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "hf-token": {
+    "title": "Hugging Face：分词器与 Token",
+    "url": "https://huggingface.co/learn/llm-course/en/chapter2/4",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "hf-finetune": {
+    "title": "Hugging Face：预训练模型微调",
+    "url": "https://huggingface.co/learn/llm-course/en/chapter3/1",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "attention": {
+    "title": "动手学深度学习：Query、Key、Value",
+    "url": "https://d2l.ai/chapter_attention-mechanisms-and-transformers/queries-keys-values.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "multihead": {
+    "title": "动手学深度学习：多头注意力",
+    "url": "https://d2l.ai/chapter_attention-mechanisms-and-transformers/multihead-attention.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "transformer": {
+    "title": "动手学深度学习：Transformer 结构",
+    "url": "https://d2l.ai/chapter_attention-mechanisms-and-transformers/transformer.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "dqn": {
+    "title": "Hugging Face：Deep Q-Network",
+    "url": "https://huggingface.co/learn/deep-rl-course/en/unit3/deep-q-network",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "ppo": {
+    "title": "Hugging Face：PPO 裁剪目标",
+    "url": "https://huggingface.co/learn/deep-rl-course/en/unit8/clipped-surrogate-objective",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "gnn": {
+    "title": "PyTorch Geometric：消息传递网络的实现",
+    "url": "https://pytorch-geometric.readthedocs.io/en/latest/tutorial/create_gnn.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "fed-strategy": {
+    "title": "Flower：联邦策略与 FedAvg 实现",
+    "url": "https://flower.ai/docs/framework/tutorial-series-use-a-federated-learning-strategy-pytorch.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-tree": {
+    "title": "scikit-learn：决策树的训练与解释",
+    "url": "https://scikit-learn.org/stable/modules/tree.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "sk-ensemble": {
+    "title": "scikit-learn：随机森林与集成方法",
+    "url": "https://scikit-learn.org/stable/modules/ensemble.html",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "quantization": {
+    "title": "Hugging Face：8 位与 4 位量化实现",
+    "url": "https://huggingface.co/docs/transformers/en/quantization/bitsandbytes",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  },
+  "distillation": {
+    "title": "知识蒸馏：原论文详情页",
+    "url": "https://arxiv.org/abs/1503.02531",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-10-06"
+  }
+}

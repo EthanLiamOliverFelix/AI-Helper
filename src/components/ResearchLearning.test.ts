@@ -5,7 +5,6 @@ import { createPinia, setActivePinia } from 'pinia'
 import LearningPanel from './LearningPanel.vue'
 import ResearchPracticeWorkspace from './ResearchPracticeWorkspace.vue'
 import ResearchNavigator from './ResearchNavigator.vue'
-import ResearchKnowledgeMap from './ResearchKnowledgeMap.vue'
 import { useResearchStore } from '../stores/researchStore'
 import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
 import { TENSOR_LESSONS } from '../data/researchCurriculum'
@@ -46,7 +45,9 @@ describe('research tutorial and training views', () => {
     expect(html).not.toContain('课后例题')
     expect(html).not.toContain('记录学习笔记')
     const practice=await renderToString(createSSRApp(ResearchPracticeWorkspace))
-    expect(practice).toContain('题单待编写')
+    expect(practice).toContain('从一道练习开始')
+    expect(practice).toContain('生成新题目')
+    expect(practice).not.toContain('role="tab"')
     expect(practice).not.toContain('生成新练习')
     expect(plans.allLessons.map(item=>item.id)).toEqual(TENSOR_LESSONS.map(item=>item.id))
     const existingIds=workspace.data.exercises.map(item=>item.id)
@@ -78,41 +79,26 @@ describe('research tutorial and training views', () => {
     expect(html).toContain('阅读教程')
     expect(workspace.data.exercises.find(item => item.id === exercise.id)?.requirements[0]).toBe('1. 1. 阅读教程')
   })
-  it('keeps the generator on a secondary page and exercises in the nested directory', async () => {
-    const workspace = useResearchWorkspaceStore()
-    const payload = { title: '类型观察', statement: '观察 dtype', requirements: ['打印类型'], hints: ['查看 dtype'], starter: '', tests: '', observations: [] }
-    const exercise = await workspace.addGeneratedExercise(JSON.stringify(payload), 'tensor-create', 'blank')
-    workspace.selectedPracticeNodeId = 'tensor-create'
-    workspace.selectedExerciseId = exercise.id
-    const detail = await render(true)
+  it('puts exercises and generation in one node workspace while the sidebar only navigates knowledge', async () => {
+    const workspace=useResearchWorkspaceStore()
+    const exercise=await workspace.addGeneratedExercise(JSON.stringify({title:'类型观察',statement:'观察 dtype',requirements:['观察结果'],hints:['查看 dtype'],starter:'',tests:''}),'tensor-create','blank')
+    workspace.selectedPracticeNodeId='tensor-create';workspace.selectedExerciseId=exercise.id
+    const detail=await renderToString(createSSRApp(ResearchPracticeWorkspace))
+    expect(detail).toContain('当前知识点题目目录')
     expect(detail).toContain('创建练习代码')
-    expect(detail).not.toContain('调整生成要求')
-    expect(detail).not.toContain('exercise-list') // no horizontal question picker
-    workspace.practicePage = 'generate'
-    const generator = await render(true)
-    expect(generator).toContain('调整生成要求')
-    expect(generator).toContain('一键生成练习')
-    expect(generator).not.toContain('练习检验目标')
-    expect(generator).toContain('不填写也能自动出题')
+    expect(detail).toContain('本节目标')
+    const directory=await renderToString(createSSRApp(ResearchNavigator,{practice:true}))
+    expect(directory).not.toContain('类型观察')
+    expect(directory).not.toContain('批量管理')
+    expect(directory).not.toContain('添加知识点')
+    expect(directory).not.toContain('基础知识加练')
+    workspace.practicePage='generate'
+    const generator=await renderToString(createSSRApp(ResearchPracticeWorkspace))
+    expect(generator).toContain('返回题目')
+    expect(generator).toContain('练习目标与补充要求')
     expect(generator).not.toContain('创建练习代码')
-    workspace.practicePage = 'detail'
-    useLearningPlanStore().selectCatalog('C04-g01-15')
-    const directory = await renderToString(createSSRApp(ResearchNavigator, { practice: true }))
-    expect(directory).toContain('已有练习')
-    expect(directory).not.toContain('Tensor 与基础训练操作')
-    expect(directory.indexOf('C04 · PyTorch 与 Tensor 基础')).toBeLessThan(directory.indexOf('设备与张量创建'))
-    expect(directory).not.toContain('Tensor 创建与类型')
-    expect(directory).toContain('类型观察')
-    await workspace.setExerciseCompleted(exercise.id, true)
-    const completedDirectory = await renderToString(createSSRApp(ResearchNavigator, { practice:true }))
-    expect(completedDirectory).toContain('aria-label="已完成"')
-    await workspace.setExerciseCompleted(exercise.id, false)
-    expect(await renderToString(createSSRApp(ResearchNavigator, {practice:true}))).not.toContain('aria-label="已完成"')
-    expect(directory).toContain('批量管理')
-    expect(directory).not.toContain('example-badge')
-    expect(directory).not.toContain('exercise-number')
-    expect(directory).not.toContain('codicon-gripper')
-    expect(directory).not.toContain('教程例题')
+    expect(generator).toContain('编码题')
+    expect(workspace.data.exercises.filter(item=>item.id===exercise.id)).toHaveLength(1)
   })
   it('renders every lesson as tutorial reading with an example and project entry at the end', async () => {
     const research = useResearchStore()
@@ -166,27 +152,19 @@ describe('research tutorial and training views', () => {
     workspace.data.exercises.find(item => item.id === exercise.id)!.verification = 'self'
     expect(await render(true)).toContain('自评确认')
   })
-  it('separates current question-list progress from cumulative knowledge-point credit', async () => {
-    const workspace = useResearchWorkspaceStore()
-    const payload = { statement:'观察张量', requirements:['观察形状'], hints:['查看 shape'], starter:'', tests:'', observations:[] }
-    const exercises = []
-    for (let i=0; i<5; i++) exercises.push(await workspace.addGeneratedExercise(JSON.stringify({...payload,title:`练习${i}`}), 'tensor-create', 'blank'))
-    await workspace.setExerciseCompleted(exercises[0].id, true)
-    await workspace.setNodeSkipped('tensor-create', true)
-    workspace.selectedPracticeNodeId = 'tensor-create'
-    useLearningPlanStore().selectCatalog('C04-g01-15')
-    const directory = () => renderToString(createSSRApp(ResearchNavigator, {practice:true}))
-    const map = () => renderToString(createSSRApp(ResearchKnowledgeMap))
-    expect(await directory()).toContain('>1/7</small>')
-    expect(await map()).toContain('仍需练习 2 题')
+  it('displays current-list completion without turning deleted questions into visible completion', async () => {
+    const workspace=useResearchWorkspaceStore()
+    const exercises=[]
+    for(let i=0;i<3;i++)exercises.push(await workspace.addGeneratedExercise(JSON.stringify({title:`练习${i}`,statement:'观察形状',requirements:['观察结果'],hints:['查看 dtype'],starter:'',tests:''}),'tensor-create','blank'))
+    workspace.selectedPracticeNodeId='tensor-create'
+    await workspace.setExerciseCompleted(exercises[0].id,true)
+    const view=()=>renderToString(createSSRApp(ResearchPracticeWorkspace))
+    expect(await view()).toContain('aria-label="已完成"')
     await workspace.removeExercise(exercises[0].id)
-    expect(await directory()).toContain('>0/6</small>')
-    expect(await map()).toContain('仍需练习 2 题')
-    await workspace.setExerciseCompleted(exercises[1].id, true)
-    await workspace.setExerciseCompleted(exercises[2].id, true)
-    expect(await directory()).toContain('>2/6</small>')
-    expect(await map()).toContain('仍需练习 0 题')
-    expect(workspace.passedLessons).toContain('tensor-create')
+    expect(await view()).not.toContain('aria-label="已完成"')
+    expect(await view()).not.toContain('练习0')
+    expect(workspace.completedCount('tensor-create')).toBe(1)
+    expect(workspace.passedLessons).not.toContain('tensor-create')
   })
   it('only lists generated exercises belonging to the current knowledge point', async () => {
     const workspace = useResearchWorkspaceStore()

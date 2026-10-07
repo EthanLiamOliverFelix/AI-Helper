@@ -83,7 +83,7 @@ describe('research generation contract', () => {
   it('uses the configured tutor transport, without sending editor code or chat history', async () => {
     mocks.invoke.mockResolvedValue({ text: JSON.stringify(exercise) })
     expect(await requestResearchGeneration('出题')).toContain('创建零张量')
-    expect(mocks.invoke).toHaveBeenCalledWith('ai_chat', expect.objectContaining({ endpoint: mocks.config.endpoint, apiKey: 'test-key', model: 'test-model', protocol: 'chat_completions', messages: [{ role: 'user', content: '出题' }], previousResponseId: null }))
+    expect(mocks.invoke).toHaveBeenCalledWith('ai_chat', expect.objectContaining({ endpoint: mocks.config.endpoint, apiKey: 'test-key', model: 'test-model', protocol: 'chat_completions', messages: [{ role: 'user', content: '出题' }], previousResponseId: null, requestTimeoutSeconds:600 }))
   })
   it('reports configuration and network failures without fabricated output', async () => {
     mocks.config.isConfigured = false

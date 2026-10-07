@@ -309,6 +309,8 @@ export interface ContestAnalysis {
 export type AssistanceLevel = 'hint' | 'guided' | 'full'
 
 export interface AiMessage {
+  contextKey?: string
+  contextLabel?: string
   role: 'user' | 'assistant'
   content: string
   timestamp: number

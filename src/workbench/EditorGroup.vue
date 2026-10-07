@@ -6,6 +6,7 @@ import { useLearningPlanStore } from '../stores/learningPlanStore'
 import { computed, defineAsyncComponent, ref } from 'vue'
 import { useWorkbenchStore } from '../stores/workbenchStore'
 import { useProblemStore } from '../stores/problemStore'
+import { useAiStore } from '../stores/aiStore'
 import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
 import { useResearchStore } from '../stores/researchStore'
 import CodeEditor from '../components/CodeEditor.vue'
@@ -18,6 +19,7 @@ import { editorZoomRegion } from '../appZoom'
 const props = defineProps<{ groupId: string }>()
 const workbench = useWorkbenchStore()
 const problems = useProblemStore()
+const ai = useAiStore()
 const plans=useLearningPlanStore()
 const LearningPlanManager=defineAsyncComponent(()=>import('../components/LearningPlanManager.vue'))
 const research = useResearchStore()
@@ -41,6 +43,7 @@ const zoomRegion = computed(() => tab.value?.kind === 'text' ? (/\.md$/i.test(ta
 const contentZoom = computed(() => zoomRegion.value && zoomRegion.value !== 'code' ? settings.regionZoom[zoomRegion.value] : 1)
 
 function tabTitle(item: typeof group.value.tabs[number]) {
+  if (item.kind === 'ai') return ai.currentContext.knowledgeName ? `${ai.currentContext.label} · AI 导师` : 'AI 导师'
   if(item.kind==='paper') return papers.data.entries.find(e=>e.id===item.paperId)?.name ?? item.title
   if ((item.kind === 'learning'||item.kind==='practice') && plans.manager) return plans.manager.kind==='plan'?'创建学习计划':plans.selectedPlan?.name??'学习计划'
   if (item.kind === 'learning') return `${plans.selectedCatalog?.topic.name ?? research.selectedLesson.name} · 练习`

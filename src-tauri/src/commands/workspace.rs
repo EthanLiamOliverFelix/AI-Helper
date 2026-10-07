@@ -523,7 +523,7 @@ fn ensure_plan_workspace(root: &Path, plan_id: &str, name: &str) -> Result<PathB
     let marker = folder.join(".learning-plan-id");
     if folder.exists() {
         let existing = canonical_workspace_parent(root, folder.to_str())?;
-        if std::fs::read_to_string(existing.join(".learning-plan-id")).ok().as_deref() != Some(plan_id) { return Err("已有同名工作区，请使用不同的学习计划名称".into()); }
+        if !existing.join(".learning-plan-id").exists() { std::fs::write(existing.join(".learning-plan-id"),plan_id).map_err(|e|e.to_string())?; }
         return Ok(existing);
     }
     std::fs::create_dir(&folder).map_err(|e| e.to_string())?;
@@ -534,14 +534,29 @@ fn ensure_plan_workspace(root: &Path, plan_id: &str, name: &str) -> Result<PathB
 #[tauri::command]
 pub async fn create_learning_plan_workspace(app: AppHandle, plan_id: String, name: String) -> Result<String, String> {
     let root = PathBuf::from(workspace_root_path(app.clone()).await?);
-    let folder = ensure_plan_workspace(&root, &plan_id, &name)?;
-    let path = data_center::portable_path(&folder).to_string_lossy().into_owned();
+    if !plan_id.starts_with("user-plan:") { return Err("学习计划标识无效".into()); }
+    let name = validate_child_name(&name)?;
     let mut roots = external_roots(&app)?;
+    let existing = matching_workspace(&roots,&name);
+    let folder = if let Some(existing)=existing {
+        if !existing.join(".learning-plan-id").exists() { std::fs::write(existing.join(".learning-plan-id"),&plan_id).map_err(|e|e.to_string())?; }
+        existing
+    } else if root.join(&name).is_dir() {
+        let existing=canonical_workspace_parent(&root,root.join(&name).to_str())?;
+        if !existing.join(".learning-plan-id").exists() {std::fs::write(existing.join(".learning-plan-id"),&plan_id).map_err(|e|e.to_string())?;}
+        existing
+    } else {ensure_plan_workspace(&root, &plan_id, &name)?};
+    let path = data_center::portable_path(&folder).to_string_lossy().into_owned();
     if !roots.contains(&path) {
         roots.push(path.clone());
         std::fs::write(external_roots_file(&app)?, serde_json::to_vec(&roots).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
     }
     Ok(path)
+}
+
+fn matching_workspace(roots:&[String],name:&str)->Option<PathBuf>{
+    roots.iter().map(PathBuf::from).find(|path|path.is_dir()&&path.file_name().is_some_and(|value|value.to_string_lossy().eq_ignore_ascii_case(name)))
+        .and_then(|path|std::fs::canonicalize(path).ok())
 }
 
 #[tauri::command]
@@ -3020,13 +3035,20 @@ mod debug_tests {
     }
 
     #[test]
-    fn plan_workspace_uses_name_and_rejects_collisions_and_escape() {
+    fn plan_workspace_uses_name_and_reuses_collisions_without_overwriting_files() {
         let root = temp_test_dir("plan-workspace");
         let folder = ensure_plan_workspace(&root,"user-plan:first","时间序列").unwrap();
         assert_eq!(folder.file_name().unwrap(), "时间序列");
         assert_eq!(ensure_plan_workspace(&root,"user-plan:first","时间序列").unwrap(), folder);
         std::fs::write(folder.join("solution.py"), "user code").unwrap();
-        assert!(ensure_plan_workspace(&root,"user-plan:other","时间序列").is_err());
+        assert_eq!(ensure_plan_workspace(&root,"user-plan:other","时间序列").unwrap(),folder);
+        assert_eq!(std::fs::read_to_string(folder.join(".learning-plan-id")).unwrap(),"user-plan:first");
+        assert_eq!(matching_workspace(&[folder.to_string_lossy().into_owned()],"时间序列").unwrap(),folder.canonicalize().unwrap());
+        let resource_only = root.join("CNN");
+        std::fs::create_dir(&resource_only).unwrap();
+        std::fs::write(resource_only.join("notes.txt"),"existing resource workspace").unwrap();
+        assert_eq!(matching_workspace(&[resource_only.to_string_lossy().into_owned()],"cnn").unwrap(),resource_only.canonicalize().unwrap());
+        assert!(!resource_only.join(".learning-plan-id").exists());
         assert!(ensure_plan_workspace(&root,"user-plan:first","../escape").is_err());
         assert_eq!(std::fs::read_to_string(folder.join("solution.py")).unwrap(), "user code");
         let source = ensure_custom_learning_example(&folder,&["模块".into(),"知识点".into()],"starter","assert True",None).unwrap();

@@ -77,7 +77,7 @@ it('validates generated content and retains editable requirement prompts',async(
   expect(()=>parseKnowledgePoint({...point,tutorial:{...point.tutorial,sections:[{title:'a',body:'b',question:'question'}]}},'module','','')).toThrow('配套答案')
   const {store}=await create();store.manager={kind:'point',moduleId:store.selectedPlan!.modules[0].id}
   const html=await renderToString(createSSRApp(LearningPlanManager))
-  expect(html).toContain('我想学习什么');expect(html).toContain('调整 AI 生成提示词');expect(html).toContain('教程生成提示词')
+  expect(html).toContain('我想学习什么');expect(html).toContain('调整 AI 生成提示词');expect(html).toContain('知识点生成提示词')
 })
 
 it('does not expose partially generated plans when validation or persistence fails',async()=>{
@@ -89,4 +89,68 @@ it('does not expose partially generated plans when validation or persistence fai
   await expect(store.addPlan(plan)).rejects.toThrow('保存失败')
   expect(store.plans).toHaveLength(0)
   expect(store.selectedPlanId).toBe(BUILTIN_PLAN_ID)
+})
+
+const card={name:'二维卷积',tier:'function',knowledge:['卷积核与局部感受野'],acceptance:['计算卷积输出尺寸'],sources:[{title:'Conv2d',url:'https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html'}]}
+it('persists nested module moves and protects read-only plans and failed writes',async()=>{
+  const {store,plan,id}=await create(),root=plan.modules[0].id
+  const child=await store.addModule(plan.id,'卷积基础',root)
+  const leaf=parseKnowledgePoint(card,'卷积基础','','')
+  await store.addPointToSpace(plan.id,child,'',leaf)
+  await store.manageEntries(plan.id,[id],'move',child)
+  expect(store.pointFor(id)?.module.id).toBe(child)
+  expect(store.moduleOptions.find(item=>item.id===child)?.name).toBe('数据处理 / 卷积基础')
+  mock.save.mockRejectedValueOnce(new Error('保存失败'))
+  await expect(store.manageEntries(plan.id,[child],'move','')).rejects.toThrow('保存失败')
+  expect(store.selectedPlan?.modules.find(item=>item.id===child)?.parentId).toBe(root)
+  await expect(store.manageEntries(BUILTIN_PLAN_ID,[child],'delete')).rejects.toThrow('只读')
+  setActivePinia(createPinia())
+  const reload=useLearningPlanStore();reload.selectedPlanId=plan.id
+  expect(reload.pointFor(id)?.module.id).toBe(child)
+  expect(reload.selectedPlan?.modules.find(item=>item.id===child)?.parentId).toBe(root)
+})
+it('creates an empty learning space without AI and only exposes editing for custom plans',async()=>{
+  const store=useLearningPlanStore();store.manager={kind:'plan'}
+  const form=await renderToString(createSSRApp(LearningPlanManager))
+  expect(form).toContain('计划名称');expect(form).not.toContain('我想学习什么')
+  const plan={id:'user-plan:empty',name:'CNN',requirement:'',prompt:'',modules:[],tree:[]}
+  await store.addPlan(plan)
+  expect(mock.generate).not.toHaveBeenCalled()
+  expect(mock.invoke).toHaveBeenCalledWith('create_learning_plan_workspace',{planId:plan.id,name:'CNN'})
+  expect(store.selectedPlan?.modules).toEqual([])
+  const custom=await renderToString(createSSRApp(ResearchNavigator,{practice:true}))
+  expect(custom).toContain('添加知识点');expect(custom).toContain('批量管理')
+  store.selectedPlanId=BUILTIN_PLAN_ID
+  const builtin=await renderToString(createSSRApp(ResearchNavigator,{practice:true}))
+  expect(builtin).not.toContain('添加知识点');expect(builtin).not.toContain('批量管理')
+})
+it('validates lightweight JSON cards and saves a new module and point atomically',async()=>{
+  const {store,plan}=await create()
+  expect(()=>parseKnowledgePoint({...card,knowledge:[]},'CNN','','')).toThrow('不能为空')
+  expect(()=>parseKnowledgePoint({...card,sources:[{title:'bad',url:'javascript:alert(1)'}]},'CNN','','')).toThrow('HTTP')
+  const parsed=parseKnowledgePoint(card,'CNN','手动导入','')
+  expect(parsed.card?.knowledge).toEqual(card.knowledge)
+  expect(parsed.lesson.starter).toBe('')
+  mock.save.mockRejectedValueOnce(new Error('保存失败'))
+  await expect(store.addPointToSpace(plan.id,'','视觉基础',parsed)).rejects.toThrow('保存失败')
+  expect(store.selectedPlan?.modules).toHaveLength(1)
+  await store.addPointToSpace(plan.id,'','视觉基础',parsed)
+  setActivePinia(createPinia())
+  expect(useLearningPlanStore().pointFor(parsed.lesson.id)?.point.card).toEqual(parsed.card)
+})
+it('reorders point blocks and removes deleted prerequisites while keeping other modules',async()=>{
+  const {store,plan,id}=await create(),moduleId=plan.modules[0].id
+  const extra=['A','B','C'].map(name=>parseKnowledgePoint({...card,name},'数据处理','',''))
+  for(const point of extra)await store.addPoint(plan.id,moduleId,point)
+  const selected=extra.slice(0,2).map(point=>point.lesson.id)
+  await store.managePoints(plan.id,selected,'up')
+  expect(store.selectedPlan!.modules[0].points.map(point=>point.lesson.id)).toEqual([...selected,id,extra[2].lesson.id])
+  await store.managePoints(plan.id,selected,'down')
+  expect(store.selectedPlan!.modules[0].points.map(point=>point.lesson.id)).toEqual([id,...selected,extra[2].lesson.id])
+  await store.setTreeNode(plan.id,extra[2].lesson.id,[id,selected[0]])
+  await store.managePoints(plan.id,[id,selected[0]],'delete')
+  expect(store.selectedPlan?.tree[0].prerequisites).toEqual([])
+  expect(store.pointFor(id)).toBeUndefined()
+  expect(store.selectedPlan?.modules[0].points).toHaveLength(2)
+  await expect(store.managePoints(BUILTIN_PLAN_ID,selected,'delete')).rejects.toThrow('只读')
 })
