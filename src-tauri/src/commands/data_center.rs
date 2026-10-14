@@ -722,6 +722,61 @@ pub async fn pick_data_center_directory() -> Result<Option<String>, String> {
 }
 
 #[tauri::command]
+pub async fn export_learning_record(content: String) -> Result<Option<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        if content.len() > 50 * 1024 * 1024 { return Err("学习记录超过 50 MB".into()); }
+        let _: Value = serde_json::from_str(&content).map_err(|_| "学习记录不是有效 JSON")?;
+        let Some(path) = rfd::FileDialog::new().set_title("导出学习记录")
+            .add_filter("学习记录 JSON", &["json"])
+            .set_file_name(format!("AI-Helper-Learning-{}.json", timestamp_id(unix_now())))
+            .save_file() else { return Ok(None); };
+        write_json_atomic(&path, content.as_bytes()).map_err(|error| format!("导出学习记录失败: {error}"))?;
+        Ok(Some(path.to_string_lossy().into_owned()))
+    }).await.map_err(|error| format!("导出任务失败: {error}"))?
+}
+
+#[tauri::command]
+pub async fn import_learning_record(app: AppHandle, data: Value) -> Result<(), String> {
+    // Only learning state can be replaced; settings and credentials are never accepted.
+    const KEYS: [&str; 4] = ["learning-plans", "research-learning", "research-workspace", "tutorial-knowledge"];
+    let entries = data.as_object().ok_or("学习记录格式无效")?;
+    if entries.len() != KEYS.len() || KEYS.iter().any(|key| !entries.get(*key).is_some_and(Value::is_object)) {
+        return Err("学习记录缺少必要数据或包含不支持的项目".into());
+    }
+    let mut files = Vec::new();
+    for key in KEYS {
+        let path = state_path(&app, key)?;
+        let old = match fs::read(&path) {
+            Ok(value) => Some(value),
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+            Err(error) => return Err(format!("读取导入前状态失败: {error}")),
+        };
+        let content = serde_json::to_vec_pretty(&entries[key]).map_err(|error| error.to_string())?;
+        files.push((path, old, content));
+    }
+    let root = root(&app)?;
+    fs::create_dir_all(root.join(STATE_DIRECTORY)).map_err(|error| error.to_string())?;
+    let backup = backup_from_root(&root, "before-learning-import")?;
+    for (path, _, content) in &files {
+        if let Err(error) = write_json_atomic(path, content) {
+            let mut rollback_errors = Vec::new();
+            for (path, old, _) in &files {
+                let result = match old {
+                    Some(old) => write_json_atomic(path, old),
+                    None if path.exists() => fs::remove_file(path).map_err(|error| error.to_string()),
+                    None => Ok(()),
+                };
+                if let Err(cause) = result { rollback_errors.push(cause.to_string()); }
+            }
+            return Err(format!("导入失败: {error}；导入前备份 {}。{}", backup.id,
+                if rollback_errors.is_empty() { "已恢复原学习记录".to_string() }
+                else { format!("恢复失败，请从数据中心备份恢复：{}", rollback_errors.join("；")) }));
+        }
+    }
+    Ok(())
+}
+
+#[tauri::command]
 pub async fn pick_toolchain_executable(title: Option<String>) -> Result<Option<String>, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut dialog = rfd::FileDialog::new();

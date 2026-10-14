@@ -3,6 +3,20 @@ import { renderLuoguMarkdown } from './luoguMarkdown'
 import { readFileSync } from 'node:fs'
 
 describe('Luogu Markdown renderer', () => {
+  it('keeps single-tilde ranges as text and requires two tildes on both sides for strikethrough', () => {
+    const html=renderLuoguMarkdown('8 位只能存 0~255，偏移后映射到 1~254。\n\n~普通文字~ 和 ~~删除文字~~')
+    expect(html).toContain('0~255')
+    expect(html).toContain('1~254')
+    expect(html).toContain('~普通文字~')
+    expect(html).toContain('<del>删除文字</del>')
+    expect(html.match(/<del>/g)).toHaveLength(1)
+  })
+  it('preserves tildes inside inline and fenced code',()=>{
+    const html=renderLuoguMarkdown('`~~原始代码~~`\n\n```python\nvalue = "0~255"\n```')
+    expect(html).toContain('<code>~~原始代码~~</code>')
+    expect(html).toContain('0~255')
+    expect(html).not.toContain('<del>')
+  })
   it('loads styles matching the renderer layout for not-equal signs and fractions', () => {
     const html = renderLuoguMarkdown(String.raw`$i \ne j$ and $\frac{a}{b}$`)
     const css = readFileSync(new URL('../../node_modules/katex/dist/katex.css', import.meta.url), 'utf8')

@@ -183,9 +183,15 @@ describe('research tutorial and training views', () => {
     expect(html).not.toContain('experiment-steps')
     expect(html).toContain('这个知识点还没有练习')
   })
-  it('renders knowledge dependencies and saved training stages in their own views', async () => {
+  it('replaces the skill tree with curriculum capability summaries while preserving saved training stages', async () => {
     const workspace = useResearchWorkspaceStore()
-    expect(await renderToString(createSSRApp(ResearchPracticeWorkspace))).toContain('CNN 图像分类大项目')
+    const overview=await renderToString(createSSRApp(ResearchPracticeWorkspace))
+    expect(overview).toContain('学习情况概览')
+    expect(overview).toContain('总体学习概况')
+    expect(overview).toContain('建议最终实践')
+    for(const module of CURRICULUM_MODULES)expect(overview).toContain(module.name)
+    expect(overview).not.toContain('知识点技能树')
+    expect(overview).not.toContain('AI 分析学习概况')
     workspace.selectedPracticeNodeId = 'project-vision'
     workspace.data.skippedNodes = ['cnn-network', 'deep-learning']
     await workspace.addPlan({ id: 'plan', moduleId: 'vision', title: 'CNN 小规模实验', dataset: '公开数据', metric: 'accuracy', budget: 'CPU', stages: [{ title: '建立基线', goal: '训练模型', tasks: ['划分数据'], check: '记录结果' }] } as TrainingPlan)

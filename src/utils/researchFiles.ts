@@ -7,6 +7,24 @@ import { exerciseTier, type GeneratedExercise, type TrainingPlan } from './resea
 import type { PracticeSet } from './practiceSets'
 import { curriculumEntry,CURRICULUM_MODULES } from '../data/researchCatalog'
 
+type WorkspaceItem = { path: string; name: string; isDirectory: boolean }
+const directoryEntries = (path: string) => invoke<WorkspaceItem[]>('list_workspace_entries', { rootPath: path, showHidden: true })
+async function ensureExerciseFolder(parentPath: string, name: string) {
+  const found = (await directoryEntries(parentPath)).find(item => item.name.toLowerCase() === name.toLowerCase())
+  if (found && !found.isDirectory) throw new Error(`同名文件占用了练习目录：${name}`)
+  return found?.path ?? invoke<string>('create_workspace_folder', { parentPath, name, reuseExisting: true })
+}
+async function ensureExerciseSolution(folder: string, starter: string) {
+  const found = (await directoryEntries(folder)).find(item => item.name.toLowerCase() === 'solution.py')
+  if (found) {
+    if (found.isDirectory) throw new Error('同名文件夹占用了 solution.py。')
+    return invoke<DraftFileInfo>('get_workspace_draft_info', { path: found.path })
+  }
+  const file = await invoke<DraftFileInfo>('create_workspace_file', { parentPath: folder, name: 'solution.py', language: 'python' })
+  await invoke('save_workspace_file', { path: file.path, code: starter })
+  return file
+}
+
 export async function saveTutorialAssets(chapter:{id:string;assets:{name:string;url:string}[]},onMoved?:(oldPath:string,newPath:string)=>Promise<void>){
   const module=CURRICULUM_MODULES.find(item=>item.groups.some(group=>group.id===chapter.id))
   const group=module?.groups.find(item=>item.id===chapter.id)
@@ -52,18 +70,12 @@ export async function createCatalogExerciseFiles(exercise:GeneratedExercise){
   if(!entry||exercise.quiz||exercise.toolTask)throw new Error('该题目不是目录中的编码练习。')
   const root=await invoke<string>('workspace_root_path')
   const safe=(text:string)=>text.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,45)
-  const ensure=async(parentPath:string,name:string)=>{
-    const entries=await invoke<{path:string;name:string;isDirectory:boolean}[]>('list_workspace_entries',{rootPath:parentPath,showHidden:true})
-    const found=entries.find(item=>item.isDirectory&&item.name.toLowerCase()===name.toLowerCase())
-    return found?.path??await invoke<string>('create_workspace_folder',{parentPath,name})
-  }
+  const ensure = ensureExerciseFolder
   let parent=await ensure(root,'推荐计划')
   parent=await ensure(parent,safe(`${entry.module.id} ${entry.module.name}`))
   parent=await ensure(parent,safe(`${entry.group.id} ${entry.group.name}`))
-  // Create a fresh revision only when the exercise has no saved path; never overwrite student code.
-  const folder=await invoke<string>('create_workspace_folder',{parentPath:parent,name:`${safe(exercise.title)}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0,8)}`})
-  const file=await invoke<DraftFileInfo>('create_workspace_file',{parentPath:folder,name:'solution.py',language:'python'})
-  await invoke('save_workspace_file',{path:file.path,code:exercise.starter})
+  const folder=await ensureExerciseFolder(parent,`${safe(exercise.title)}-${safe(exercise.id)}`)
+  const file=await ensureExerciseSolution(folder,exercise.starter)
   await writeNewText(folder,'check.py',exercise.tests)
   await writeNewText(folder,'README.md',`# ${exercise.title}\n\n${exercise.statement}\n\n保存 solution.py 后使用工具栏“检查答案”验收。\n`)
   window.dispatchEvent(new CustomEvent('research-workspace-organized',{detail:{modulePath:parent}}))
@@ -76,18 +88,11 @@ export async function createPracticeSetFiles(set:PracticeSet,exercise:GeneratedE
   if(set.planId!=='builtin-research'&&!custom?.workspacePath)throw new Error('学习计划工作区不存在，请先恢复工作区。')
   const root=custom?.workspacePath ?? await invoke<string>('workspace_root_path')
   const safe=(text:string)=>text.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,35)||'加练'
-  // A stable batch folder, with a fresh question revision directory on each creation.
-  const ensure=async(parentPath:string,name:string)=>{
-    const entries=await invoke<{path:string;name:string;isDirectory:boolean}[]>('list_workspace_entries',{rootPath:parentPath,showHidden:true})
-    const target=(parentPath.replace(/\\/g,'/').replace(/\/$/,'')+'/'+name).toLowerCase()
-    const found=entries.find(item=>item.path.replace(/\\/g,'/').toLowerCase()===target&&item.isDirectory)
-    return found?.path??await invoke<string>('create_workspace_folder',{parentPath,name})
-  }
+  const ensure = ensureExerciseFolder
   const parent=await ensure(root,'加练题单')
   const setFolder=await ensure(parent,`${safe(set.name)}-${set.id.slice(0,8)}`)
-  const folder=await invoke<string>('create_workspace_folder',{parentPath:setFolder,name:`${safe(exercise.title)}-${exercise.id.slice(0,8)}-${Date.now().toString(36)}`})
-  const file=await invoke<DraftFileInfo>('create_workspace_file',{parentPath:folder,name:'solution.py',language:'python'})
-  await invoke('save_workspace_file',{path:file.path,code:exercise.starter})
+  const folder=await ensureExerciseFolder(setFolder,`${safe(exercise.title)}-${safe(exercise.id)}`)
+  const file=await ensureExerciseSolution(folder,exercise.starter)
   await writeNewText(folder,'check.py',exercise.tests)
   await writeNewText(folder,'README.md',`# ${exercise.title}\n\n${exercise.statement}\n\n使用编辑器的“检查答案”验收，普通运行只运行当前文件。\n`)
   window.dispatchEvent(new CustomEvent('research-workspace-organized',{detail:{modulePath:setFolder}}))
@@ -95,6 +100,11 @@ export async function createPracticeSetFiles(set:PracticeSet,exercise:GeneratedE
 }
 
 async function writeNewText(parentPath: string, name: string, text: string) {
+  const found = (await directoryEntries(parentPath)).find(item => item.name.toLowerCase() === name.toLowerCase())
+  if (found) {
+    if (found.isDirectory) throw new Error(`同名文件夹占用了练习文件：${name}`)
+    return
+  }
   const path = await invoke<string>('create_workspace_text', { parentPath, name })
   await invoke('save_workspace_text', { path, text, expected: '' })
 }
@@ -107,9 +117,9 @@ export async function createGeneratedExerciseFiles(lesson: ResearchLesson, exerc
   const exampleFolder = base.path.slice(0, Math.max(base.path.lastIndexOf('/'), base.path.lastIndexOf('\\')))
   const lessonFolder = exampleFolder.slice(0, Math.max(exampleFolder.lastIndexOf('/'), exampleFolder.lastIndexOf('\\')))
   const safeTitle = exercise.title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 24)
-  const folder = await invoke<string>('create_workspace_folder', { parentPath: lessonFolder, name: `实验-${safeTitle}-${exercise.id.slice(0, 8)}-${Date.now().toString(36)}` })
-  const file = await invoke<DraftFileInfo>('create_workspace_file', { parentPath: folder, name: 'solution.py', language: 'python' })
-  await invoke('save_workspace_file', { path: file.path, code: exercise.starter })
+  const safeId = exercise.id.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 60)
+  const folder = await ensureExerciseFolder(lessonFolder, `实验-${safeTitle}-${safeId}`)
+  const file = await ensureExerciseSolution(folder, exercise.starter)
   if (exercise.tests) await writeNewText(folder, hasAutomaticCheck(exercise) ? 'check.py' : 'observe.py', exercise.tests)
   const tier = exerciseTier(exercise)
   const steps = tier === 'function' ? '' : `\n\n## ${tier === 'training' ? '训练步骤' : '实施步骤'}\n${exercise.requirements.map(item => `- ${item}`).join('\n')}`

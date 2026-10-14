@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TENSOR_LESSONS } from '../data/researchCurriculum'
 import { RESEARCH_TUTORIALS } from '../data/researchTutorials'
-import { defaultExerciseTier, exercisePrompt, parseExercise, parseTrainingPlan, requestResearchGeneration, trainingPrompt } from './researchGeneration'
+import { catalogExercisePrompt, defaultExerciseTier, exercisePrompt, parseExercise, parseTrainingPlan, requestResearchGeneration, trainingPrompt } from './researchGeneration'
 import { knowledgeLayers } from './researchTopology'
 const mocks = vi.hoisted(() => ({ invoke: vi.fn(), config: { isConfigured: true, endpoint: 'https://example.test/v1', apiKey: 'test-key', model: 'test-model', protocol: 'chat_completions', saveConfig: vi.fn() } }))
 vi.mock('@tauri-apps/api/core', () => ({ invoke: mocks.invoke }))
@@ -43,13 +43,27 @@ describe('research generation contract', () => {
     expect(training.requirements).toEqual(exercise.requirements)
     expect(training.observations).toEqual([])
     expect(exercisePrompt(TENSOR_LESSONS[0],'fill','核心操作','function')).toContain('以题目描述为主')
-    expect(exercisePrompt(TENSOR_LESSONS[0],'blank','建立基线','training')).toContain('按任务需要提供步骤引导')
+    expect(exercisePrompt(TENSOR_LESSONS[0],'blank','建立基线','training')).toContain('步骤引导放 hints')
     expect(exercisePrompt(TENSOR_LESSONS[0],'blank','复现','project')).toContain('完整结构')
   })
   it('accepts fenced JSON and preserves TODO without treating a response as executed', () => {
     const result = parseExercise(`\`\`\`json\n${JSON.stringify(exercise)}\n\`\`\``, 'tensor-create', 'fill')
     expect(result).toMatchObject({ lessonId: 'tensor-create', mode: 'fill', starter: exercise.starter, tests: exercise.tests })
     expect(result.path).toBeUndefined()
+  })
+  it.each(['function', 'training', 'project'] as const)('keeps %s task statements concise and routes all help to hints in both prompts', tier => {
+    const prompts = [exercisePrompt(TENSOR_LESSONS[0], 'fill', '', tier), catalogExercisePrompt('数组', 'NumPy', '创建', tier, '', 'current', [])]
+    for (const prompt of prompts) {
+      expect(prompt).toContain('题面保持精简')
+      expect(prompt).toContain('statement 和 requirements 不得透露解题思路')
+      expect(prompt).toContain('帮助内容全部写入 hints 数组')
+    }
+  })
+  it('relocates mistakenly embedded hints in generated code tasks without losing constraints', () => {
+    const result = parseExercise(JSON.stringify({ ...exercise, statement: '返回指定形状的零张量。\n约束：\n只使用 CPU。\n\n**易错点：**\n必须指定设备。', tier: 'function' }), 'tensor-create', 'fill', 'function')
+    expect(result.statement).toContain('只使用 CPU')
+    expect(result.statement).not.toContain('必须指定设备')
+    expect(result.hints.join('\n')).toContain('必须指定设备')
   })
   it('accepts observational scripts or experiments without a script', () => {
     expect(parseExercise(JSON.stringify({ ...exercise, tests: 'print(123)' }), 'tensor-create', 'fill').tests).toBe('print(123)')

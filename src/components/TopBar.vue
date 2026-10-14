@@ -2,6 +2,7 @@
 import { ref } from 'vue'
 import { ZOOM_REGIONS } from '../appZoom'
 import PythonEnvironmentPicker from './PythonEnvironmentPicker.vue'
+import LearningRecordTransfer from './LearningRecordTransfer.vue'
 import { invoke } from '@tauri-apps/api/core'
 import { useAiStore } from '../stores/aiStore'
 import { useSettingsStore } from '../stores/settingsStore'
@@ -33,6 +34,18 @@ const appWindow = getCurrentWindow()
 const settingsOpen = ref(false)
 const settingsPage = ref<'main' | 'translation' | 'solution'>('main')
 const savedNotice = ref('')
+const mentorFunctions = [{ id: 'question', name: '题目讲解' }, { id: 'code', name: '代码生成' }, { id: 'concept', name: '概念解析' }] as const
+type MentorFunction = typeof mentorFunctions[number]['id']
+const mentorPromptOpen = ref<Record<MentorFunction, boolean>>({ question: false, code: false, concept: false })
+const mentorDefaults = ref<Record<MentorFunction, string> | null>(null)
+const mentorDefaultsError = ref('')
+async function toggleMentorPrompt(id: MentorFunction) {
+  mentorPromptOpen.value[id] = !mentorPromptOpen.value[id]
+  if (!mentorPromptOpen.value[id] || mentorDefaults.value) return
+  mentorDefaultsError.value = ''
+  try { mentorDefaults.value = await invoke<Record<MentorFunction, string>>('mentor_function_prompts') }
+  catch (error) { mentorDefaultsError.value = `默认提示词读取失败：${String(error)}` }
+}
 type AiModelKind = 'translation' | 'solution'
 const availableModels = ref<Record<AiModelKind, string[]>>({ translation: [], solution: [] })
 const modelListLoading = ref<Record<AiModelKind, boolean>>({ translation: false, solution: false })
@@ -239,9 +252,27 @@ async function moveDataCenter() {
           <p v-else-if="modelIsUnavailable('solution')" class="model-list-status warning">当前模型不在接口返回的列表中，可能是模型 ID 错误或此 Key 没有权限。</p>
           <p v-else-if="availableModels.solution.length" class="model-list-status success">已读取 {{ availableModels.solution.length }} 个可用模型；可输入关键字搜索。</p>
           <label class="checkbox-label"><input v-model="ai.rememberApiKey" type="checkbox" />将导师模型的 API Key 保存在这台电脑</label>
-          <h3>AI 辅助强度</h3>
-          <div class="assist-levels"><button v-for="item in [{ id: 'hint', name: '小提示' }, { id: 'guided', name: '分步引导' }, { id: 'full', name: '完整帮助' }]" :key="item.id" :class="{ active: ai.assistanceLevel === item.id }" @click="ai.assistanceLevel = item.id as typeof ai.assistanceLevel">{{ item.name }}</button></div>
-          <p class="privacy">导师模型用于对话、代码解释和学习建议，论文翻译使用独立的模型配置。</p>
+          <div class="mentor-guidance-settings">
+          <h3>导师功能提示词</h3>
+          <p class="mentor-settings-note">三种功能同时可用，导师按具体问题自动选用或组合。点击下方按钮查看并补充对应提示词。</p>
+          <div class="mentor-guidance-toolbar">
+          <button v-for="item in mentorFunctions" :key="item.id" class="mentor-prompt-toggle" type="button" :aria-expanded="mentorPromptOpen[item.id]" :aria-controls="`mentor-prompt-${item.id}`" @click="toggleMentorPrompt(item.id)">{{ item.name }}<span class="mentor-prompt-chevron" aria-hidden="true"></span></button>
+          </div>
+          <div class="mentor-prompt-settings">
+            <template v-for="item in mentorFunctions" :key="item.id">
+              <div v-if="mentorPromptOpen[item.id]" :id="`mentor-prompt-${item.id}`">
+                <div class="mentor-prompt-heading"><strong>{{ item.name }}</strong><button type="button" :disabled="!ai.mentorFunctionSupplements[item.id]" @click="ai.mentorFunctionSupplements[item.id] = ''">恢复默认</button></div>
+                <p class="mentor-settings-note">后端默认提示词</p>
+                <p v-if="mentorDefaults" class="mentor-default-prompt">{{ mentorDefaults[item.id] }}</p>
+                <p v-else class="mentor-settings-note">{{ mentorDefaultsError || '正在读取默认提示词…' }}</p>
+                <label :for="`mentor-prompt-input-${item.id}`" class="mentor-supplement-label">自定义补充提示词</label>
+                <textarea :id="`mentor-prompt-input-${item.id}`" v-model="ai.mentorFunctionSupplements[item.id]" rows="5" placeholder="输入本功能的补充要求，例如讲解风格、代码规范或示例偏好。" />
+                <p class="mentor-settings-note">留空使用默认提示词，点击“保存设置”保存。此处展开状态不会改变导师使用的功能。</p>
+              </div>
+            </template>
+          </div>
+          <p class="mentor-settings-note mentor-settings-scope">用于导师对话、代码解释与学习建议。论文翻译使用独立配置。</p>
+          </div>
         </template>
       </section>
       <section v-if="settingsPage === 'main'" class="data-center-settings">
@@ -249,6 +280,7 @@ async function moveDataCenter() {
         <label>最终存储地址<div class="path-picker"><input v-model="dataCenterPath" spellcheck="false" /><button type="button" :disabled="dataCenterBusy" @click="browseDataCenter">选择目录</button></div></label>
         <div class="data-center-settings__actions"><button v-if="dataCenterInfo?.isCustom" class="secondary" :disabled="dataCenterBusy" @click="restoreDefaultDataCenter">恢复默认地址</button><button class="migrate" :disabled="dataCenterBusy || !dataCenterPath.trim()" @click="moveDataCenter">{{ dataCenterBusy ? '正在复制并校验…' : '迁移全部数据并切换' }}</button></div>
         <div class="data-center-tools"><button :disabled="dataCenterBusy" @click="createBackup">立即备份</button><button :disabled="dataCenterBusy" @click="exportAllData">导出全部</button><button :disabled="dataCenterBusy" @click="importAllData">导入数据</button></div>
+        <LearningRecordTransfer :disabled="dataCenterBusy || ai.isSending" />
         <div v-if="dataCenterBackups.length" class="backup-list"><span>最近备份（自动保留 10 份）</span><button v-for="backup in dataCenterBackups.slice(0, 5)" :key="backup.id" :disabled="dataCenterBusy" @click="restoreBackup(backup)"><b>{{ new Date(backup.createdAt * 1000).toLocaleString() }}</b><small>{{ backup.reason }} · {{ backup.fileCount }} 个文件 · {{ formatBytes(backup.totalBytes) }}</small></button></div>
         <p class="privacy">默认地址是 %APPDATA%\\com.aihelper.desktop。迁移成功前不会切换；WebView2 网页缓存仍由系统管理，不属于业务数据中心。</p>
         <p v-if="dataCenterMessage" class="data-center-settings__success">{{ dataCenterMessage }}</p><p v-if="dataCenterError" class="data-center-settings__error">{{ dataCenterError }}</p>
@@ -265,7 +297,16 @@ async function moveDataCenter() {
 .settings-modal { position: fixed; inset: 0; z-index: 1800; display: flex; align-items: center; justify-content: center; padding: 24px; background: var(--color-overlay); }
 .settings-card { width: min(1080px, 96vw); max-height: 92vh; overflow: auto; border: 1px solid var(--color-border-input); border-radius: 10px; background: var(--color-bg-panel); color: var(--color-text-strong); box-shadow: 0 20px 70px var(--color-overlay-strong); > header { display: flex; align-items: center; gap: 10px; padding: 17px 20px; border-bottom: 1px solid var(--color-tone-3b3b3b); > div { min-width: 0; flex: 1; } h2 { margin: 0; font-size: 19px; } p { margin: 4px 0 0; color: var(--color-text-muted); font-size: 11px; } button { border: 0; background: transparent; color: var(--color-text-soft); font-size: 24px; cursor: pointer; } .settings-back { width: 30px; padding: 0; color: var(--color-accent-text); font-size: 29px; }.settings-close { margin-left: auto; } } > footer { display: flex; justify-content: flex-end; align-items: center; gap: 15px; padding: 13px 20px; border-top: 1px solid var(--color-tone-3b3b3b); span { color: var(--color-tone-68c58e); font-size: 11px; } } }
 .settings-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; padding: 20px; section { min-width: 0; } h3 { margin: 0 0 12px; font-size: 13px; } label { display: block; margin-bottom: 10px; color: var(--color-tone-999); font-size: 10px; } input, select, textarea { box-sizing: border-box; width: 100%; margin-top: 4px; padding: 8px; border: 1px solid var(--color-border-control); border-radius: 4px; outline: none; background: var(--color-bg-deep); color: var(--color-text-strong); } textarea { height: 330px; resize: vertical; font: 11px/1.5 Consolas, monospace; } input:focus, select:focus, textarea:focus { border-color: var(--color-accent); } }
-.assist-levels { display: flex; gap: 5px; margin-bottom: 8px; button { padding: 6px 9px; border: 1px solid var(--color-border-control); border-radius: 4px; background: var(--color-bg-app); color: var(--color-text-soft); cursor: pointer; &.active { border-color: var(--color-accent); background: var(--color-selection); color: var(--color-text-on-accent); } } }
+.mentor-guidance-settings { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--color-border-soft); h3 { margin: 0 0 14px; } }
+.mentor-guidance-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.mentor-default-prompt { margin: 8px 0 18px; padding: 12px; border-radius: 5px; background: var(--color-bg-deep); color: var(--color-text-secondary); font-size: 12px; line-height: 1.8; }
+.mentor-supplement-label { margin: 0 !important; }
+.mentor-prompt-toggle, .mentor-prompt-heading button { padding: 7px 10px; border: 1px solid var(--color-border-control); border-radius: 5px; background: var(--color-bg-app); color: var(--color-accent-text); cursor: pointer; &:disabled { opacity: .45; cursor: default; } }
+.mentor-prompt-toggle { display: inline-flex; align-items: center; gap: 10px; .mentor-prompt-chevron { width: 10px; height: 10px; flex: 0 0 10px; position: relative; &::before { content: ''; position: absolute; inset: 2px; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: translateY(-1.5px) rotate(45deg); } } &[aria-expanded='true'] .mentor-prompt-chevron::before { transform: translateY(1.5px) rotate(225deg); } }
+.mentor-prompt-settings { > div { margin-top: 20px; padding: 16px; border: 1px solid var(--color-border-soft); border-radius: 7px; } textarea { display: block; box-sizing: border-box; width: 100%; min-height: 160px; margin: 12px 0 0; padding: 12px; border: 1px solid var(--color-border-control); border-radius: 5px; background: var(--color-bg-deep); color: var(--color-text-strong); resize: vertical; font: inherit; line-height: 1.6; &:focus { outline: none; border-color: var(--color-accent); } } }
+.mentor-prompt-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; label { margin: 0; } }
+.mentor-settings-note { margin: 12px 0 0; color: var(--color-text-muted); font-size: 11px; line-height: 1.7; }
+.mentor-settings-scope { margin-top: 18px; }
 .ai-entry-list { display: grid; gap: 8px; margin-bottom: 20px; > button { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--color-tone-465968); border-radius: 7px; background: var(--color-tone-1d2931); color: var(--color-text-strong); text-align: left; cursor: pointer; &:hover { border-color: var(--color-accent); background: var(--color-accent-surface); } > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--color-selection); color: var(--color-tone-d8efff); font-size: 13px; font-weight: 700; } > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; } strong { font-size: 12px; } small { overflow: hidden; color: var(--color-tone-8295a3); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; } b { color: var(--color-accent-text); font-size: 10px; } } }
 .ai-model-settings { max-width: 720px; min-height: 390px; margin: 0 auto; padding: 28px 24px; label { display: block; margin-bottom: 13px; color: var(--color-tone-999); font-size: 10px; } input, select { box-sizing: border-box; width: 100%; margin-top: 5px; padding: 9px; border: 1px solid var(--color-border-control); border-radius: 4px; outline: none; background: var(--color-bg-deep); color: var(--color-text-strong); &:focus { border-color: var(--color-accent); } } h3 { margin: 22px 0 10px; font-size: 13px; } }
 .model-picker { display: flex; gap: 7px; margin-top: 5px; input { min-width: 0; margin-top: 0 !important; } button { flex: 0 0 auto; padding: 0 12px; border: 1px solid var(--color-tone-4b6274); border-radius: 4px; background: var(--color-accent-surface); color: var(--color-accent-text); cursor: pointer; &:disabled { cursor: default; opacity: .45; } } }

@@ -1,6 +1,6 @@
 # AI Helper
 
-当前仓库正在从 ACM Helper 迁移为本地 AI 科研学习工作台。首版只开放 **PyTorch：Tensor 基础**模块，其他方向以标题占位；支持 Python 解释器选择、Conda 环境发现和终端初始化。使用方式与当前边界见 [科研学习首版](docs/科研学习首版.md)。
+AI Helper 是本地优先的 AI 科研学习工作台，支持推荐学习目录、自建学习计划、知识卡片、客观题与编码练习、学习情况概览和 AI 科研导师。19.1.0 更新见 [版本说明](docs/releases/19.1.0.md)。早期设计见 [科研学习首版](docs/科研学习首版.md)，手机端使用说明见 [随身学习](docs/mobile-learning.md)。
 
 下文保留原项目功能说明，供迁移和历史能力参考；它们不代表当前科研首版全部开放。
 
@@ -46,7 +46,7 @@ Monaco Editor、Rust 与 Tauri 2 开发。
 
 ## 安装与运行
 
-正式版本发布后，可以从 [GitHub Releases](https://github.com/EthanLiamOliverFelix/ACM-Helper/releases)
+正式版本发布后，可以从 [GitHub Releases](https://github.com/EthanLiamOliverFelix/AI-Helper/releases)
 页面下载最新版安装包，双击安装即可。最终用户运行安装版
 不需要安装 Node.js 或 Rust。
 

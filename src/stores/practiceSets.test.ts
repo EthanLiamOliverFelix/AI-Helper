@@ -7,6 +7,7 @@ import { useLearningPlanStore } from './learningPlanStore'
 import PracticeSetWorkspace from '../components/PracticeSetWorkspace.vue'
 import { validatePracticeBatch } from '../utils/practiceSets'
 import { normalizeWorkbenchState } from './workbenchStore'
+import { foundationRequiredIds } from '../data/foundationLessons'
 const mock=vi.hoisted(()=>({values:{} as Record<string,unknown>,request:vi.fn(),files:vi.fn()}))
 vi.mock('../dataCenter',()=>({getDataCenterValue:(key:string,fallback:unknown)=>mock.values[key]??fallback,saveDataCenterValue:async(key:string,value:unknown)=>{mock.values[key]=JSON.parse(JSON.stringify(value))}}))
 vi.mock('../utils/researchGeneration',async original=>({...await original<typeof import('../utils/researchGeneration')>(),requestResearchGeneration:mock.request}))
@@ -17,6 +18,41 @@ vi.mock('dompurify',()=>({default:{sanitize:(html:string)=>html}}))
 const question=(title:string)=>JSON.stringify({title,statement:title+'：零是正数吗？',quiz:{kind:'single',options:[{id:'A',text:'不是'},{id:'B',text:'是'}],correct:['A'],explanation:'零既不是正数也不是负数。',passScore:100}})
 const code=(title:string)=>JSON.stringify({title,statement:'补全 add(a,b) 返回和。',requirements:['返回相加结果'],hints:['直接计算'],starter:'def add(a, b):\n    # TODO\n    raise NotImplementedError()',tests:'from solution import add\nassert add(1,2)==3\nassert add(-1,1)==0',acceptance:['返回正确数值'],verification:'auto',tier:'function'})
 beforeEach(()=>{mock.values={};mock.request.mockReset();mock.files.mockReset();setActivePinia(createPinia())})
+it('counts persisted self mastery as passing without changing question completion',async()=>{
+ const workspace=useResearchWorkspaceStore(),id='C00-g01-01'
+ expect(workspace.isKnowledgeSelfMastered(id)).toBe(false)
+ const completed=[...workspace.data.completedExercises]
+ const passed=[...workspace.passedLessons]
+ await workspace.setKnowledgeSelfMastered(id,true)
+ await workspace.setKnowledgeSelfMastered(id,true)
+ expect(workspace.data.selfMasteredKnowledge).toEqual([id])
+ expect(workspace.data.completedExercises).toEqual(completed)
+ expect(workspace.passedLessons).toEqual(expect.arrayContaining([...passed,id]))
+ expect(workspace.passedLessons.filter(item=>item===id)).toHaveLength(1)
+ setActivePinia(createPinia())
+ const restored=useResearchWorkspaceStore()
+ expect(restored.isKnowledgeSelfMastered(id)).toBe(true)
+ expect(restored.passedLessons).toContain(id)
+ await restored.setKnowledgeSelfMastered(id,false)
+ expect(restored.isKnowledgeSelfMastered(id)).toBe(false)
+ expect(restored.passedLessons).toEqual(passed)
+ await expect(restored.setKnowledgeSelfMastered('invalid-point',true)).rejects.toThrow('有效的知识点')
+})
+it('passes a self-mastered point without any questions and preserves earned passing when self mastery is removed',async()=>{
+ const workspace=useResearchWorkspaceStore(),empty='E04-05',earned='tensor-create'
+ expect(workspace.data.exercises.some(item=>item.lessonId===empty)).toBe(false)
+ await workspace.setKnowledgeSelfMastered(empty,true)
+ expect(workspace.passedLessons).toContain(empty)
+ await workspace.setKnowledgeSelfMastered(empty,false)
+ expect(workspace.passedLessons).not.toContain(empty)
+ const required=foundationRequiredIds(earned)??['earned-1','earned-2','earned-3']
+ workspace.data.completedExercises.push(...required)
+ for(const id of required)workspace.data.completedExerciseLessons[id]=earned
+ expect(workspace.passedLessons).toContain(earned)
+ await workspace.setKnowledgeSelfMastered(earned,true)
+ await workspace.setKnowledgeSelfMastered(earned,false)
+ expect(workspace.passedLessons).toContain(earned)
+})
 it.each([['function','函数补全'],['training','模型训练'],['project','项目复现']] as const)('retains %s coding mode when resuming a saved batch',async(tier,label)=>{
  const workspace=useResearchWorkspaceStore(),bank=await workspace.ensureKnowledgeBank('tensor-create')
  mock.request.mockRejectedValueOnce(new Error('断线'))

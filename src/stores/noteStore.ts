@@ -109,6 +109,15 @@ export const useNoteStore = defineStore('notes', () => {
     return activeNote.value
   }
 
+  async function importMentorMarkdown(title: string, content: string) {
+    const root = await invoke<string>('notes_root_path')
+    const name = `${title.replace(/[<>:"/\\|?*\x00-\x1f]/g, '-').slice(0, 60) || '导师回复'}-${crypto.randomUUID().slice(0, 8)}.md`
+    const note = await invoke<NoteDocument>('create_note_file', { parentPath: `${root}/未归档`, name })
+    const saved = await invoke<NoteDocument>('save_note', { path: note.path, content })
+    await refresh()
+    return saved
+  }
+
   async function createFolder(parentPath: string | null, name: string) {
     const path = await invoke<string>('create_note_folder', { parentPath, name })
     await refresh()
@@ -194,6 +203,7 @@ export const useNoteStore = defineStore('notes', () => {
     openPath,
     openProblemNote,
     createFile,
+    importMentorMarkdown,
     createFolder,
     renameEntry,
     deleteEntry,

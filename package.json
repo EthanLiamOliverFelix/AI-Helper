@@ -1,16 +1,25 @@
 {
   "name": "ai-helper",
   "private": true,
-  "version": "19.0.0",
+  "version": "19.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mobile": "vite --mode mobile --port 1432",
+    "build:mobile": "vue-tsc --noEmit && vite build --mode mobile",
+    "android:sync": "npm run build:mobile && node scripts/prepare-android.mjs && cap sync android",
     "build": "vue-tsc --noEmit && vite build",
     "test": "vitest run",
     "preview": "vite preview",
     "tauri": "tauri"
   },
   "dependencies": {
+    "@capacitor/android": "^8.5.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.5.3",
+    "@capacitor/filesystem": "^8.1.4",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/share": "^8.0.3",
     "@guolao/vue-monaco-editor": "^1.6.0",
     "@tauri-apps/api": "^2.11.1",
     "@tauri-apps/plugin-opener": "^2",
@@ -27,9 +36,11 @@
     "pinia": "^4.0.2",
     "rehype-stringify": "^10.0.1",
     "remark-directive": "^3.0.1",
+    "remark-gfm": "^4.0.1",
     "vue": "^3.5.13"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.5.3",
     "@tauri-apps/cli": "^2",
     "@vitejs/plugin-vue": "^5.2.1",
     "sass-embedded": "^1.100.0",

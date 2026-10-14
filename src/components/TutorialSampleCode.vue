@@ -2,12 +2,13 @@
 import { computed,defineAsyncComponent,onMounted,ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import { useSettingsStore } from '../stores/settingsStore'
+import { PYTHON_EDITOR_OPTIONS } from '../utils/pythonEditor'
 const props=defineProps<{asset:{name:string;url:string}}>()
 const InlineEditor=defineAsyncComponent(()=>import('@guolao/vue-monaco-editor').then(module=>module.VueMonacoEditor))
 const settings=useSettingsStore(),source=ref(''),code=ref(''),loading=ref(true),error=ref(''),busy=ref(false)
 const result=ref<{status:string;output:string}|null>(null),executed=ref('')
 const changed=computed(()=>result.value&&code.value!==executed.value)
-const options=computed(()=>({automaticLayout:true,fontSize:14,fontFamily:"'Cascadia Code', 'Fira Code', Consolas, monospace",minimap:{enabled:false},scrollBeyondLastLine:false,wordWrap:'on' as const,tabSize:4,padding:{top:14,bottom:14},lineNumbers:'on' as const,ariaLabel:`${props.asset.name} 示例代码`}))
+const options=computed(()=>({...PYTHON_EDITOR_OPTIONS,automaticLayout:true,fontSize:14,fontFamily:"'Cascadia Code', 'Fira Code', Consolas, monospace",minimap:{enabled:false},scrollBeyondLastLine:false,wordWrap:'on' as const,padding:{top:14,bottom:14},lineNumbers:'on' as const,ariaLabel:`${props.asset.name} 示例代码`}))
 const editorHeight=computed(()=>`${Math.min(500,Math.max(220,source.value.split('\n').length*22+28))}px`)
 onMounted(async()=>{
   try{const response=await fetch(props.asset.url);if(!response.ok)throw new Error('无法读取示例代码');const text=await response.text();const {configureMonaco}=await import('../monaco');configureMonaco();source.value=text;code.value=text}

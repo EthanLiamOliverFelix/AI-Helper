@@ -51,7 +51,7 @@ function tabTitle(item: typeof group.value.tabs[number]) {
     if (plans.selectedCatalog) return `${plans.selectedCatalog.topic.name} · 题单`
     const node = plans.practiceNodes.find(node => node.id === researchWorkspace.selectedPracticeNodeId)
     const exercise = researchWorkspace.data.exercises.find(item => item.id === researchWorkspace.selectedExerciseId && item.lessonId === node?.id && item.source !== 'builtin') ?? researchWorkspace.data.exercises.find(item => item.lessonId === node?.id && item.source !== 'builtin')
-    return node ? `${node.kind === 'lesson' ? (researchWorkspace.practicePage === 'generate' ? '生成新练习' : researchWorkspace.practicePage === 'edit' ? '编辑题目' : exercise?.title ?? node.name) : node.name} · ${node.kind === 'project' ? '项目' : '练习'}` : '科研技能树 · 练习与项目'
+    return node ? `${node.kind === 'lesson' ? (researchWorkspace.practicePage === 'generate' ? '生成新练习' : researchWorkspace.practicePage === 'edit' ? '编辑题目' : exercise?.title ?? node.name) : node.name} · ${node.kind === 'project' ? '项目' : '练习'}` : '学习情况概览'
   }
   return researchCodeTabTitle(item, researchWorkspace.data.exercises)
 }
@@ -148,7 +148,7 @@ function leaveDropZone(event: DragEvent) {
       <PracticeSetWorkspace v-else-if="tab?.kind === 'practice-set'" :key="tab.id" :set-id="tab.practiceSetId" />
       <PaperWorkspace v-else-if="tab?.kind==='paper'" :key="tab.id" :paper-id="tab.paperId" />
       <NoteManager v-else-if="tab?.kind === 'notes'" />
-      <div v-else class="empty-group"><strong>AI Helper · 科研学习工作台</strong><p>从资源管理器打开本地项目，或从学习路径创建 Tensor 练习。</p><div><button @click="workbench.openLearning">技能树与题单</button><button @click="workbench.openAi">AI 辅助</button><button @click="workbench.openNotes">科研笔记</button></div></div>
+      <div v-else class="empty-group"><strong>AI Helper · 科研学习工作台</strong><p>从资源管理器打开本地项目，或从学习路径创建 Tensor 练习。</p><div><button @click="workbench.openLearning">学习计划与题单</button><button @click="workbench.openAi">AI 辅助</button><button @click="workbench.openNotes">科研笔记</button></div></div>
     </div>
     <div v-if="dropZone" class="drop-preview"><span>放置到{{ dropZone === 'center' ? '当前组' : dropZone === 'left' ? '左侧' : dropZone === 'right' ? '右侧' : dropZone === 'top' ? '上方' : '下方' }}</span></div>
   </section>

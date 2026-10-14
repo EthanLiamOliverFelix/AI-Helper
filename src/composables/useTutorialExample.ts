@@ -1,4 +1,5 @@
 import { prepareResearchExample } from '../utils/researchFiles'
+import { PYTHON_EDITOR_OPTIONS } from '../utils/pythonEditor'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import type { ResearchLesson } from '../data/researchCurriculum'
@@ -19,7 +20,7 @@ let saveShortcut = 0
 let disposed = false, saveTimer: ReturnType<typeof setTimeout> | undefined
 let writes: Promise<void> = Promise.resolve()
 const dirty = computed(() => ready.value && code.value !== savedCode.value)
-const options = computed(() => ({ automaticLayout:true, fontSize:14, fontFamily:"'Cascadia Code', 'Fira Code', Consolas, monospace", minimap:{ enabled:false }, scrollBeyondLastLine:false, wordWrap:'on' as const, tabSize:4, padding:{ top:14 }, lineNumbers:'on' as const }))
+const options = computed(() => ({ ...PYTHON_EDITOR_OPTIONS, automaticLayout:true, fontSize:14, fontFamily:"'Cascadia Code', 'Fira Code', Consolas, monospace", minimap:{ enabled:false }, scrollBeyondLastLine:false, wordWrap:'on' as const, padding:{ top:14 }, lineNumbers:'on' as const }))
 
 function save() {
   clearTimeout(saveTimer)

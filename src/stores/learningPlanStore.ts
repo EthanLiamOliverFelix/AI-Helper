@@ -10,6 +10,7 @@ import { RESEARCH_TUTORIALS } from '../data/researchTutorials'
 import { RESEARCH_PRACTICE_NODES, type ResearchPracticeNode } from '../data/researchPracticeTree'
 import type { UserLearningPlan, UserKnowledgePoint } from '../utils/learningPlanGeneration'
 import {changePlanEntries,planChildren,moduleLabel} from '../utils/learningPlanTree'
+import type { LearningOverview } from '../utils/learningOverview'
 export const BUILTIN_PLAN_ID='builtin-research'
 export const useLearningPlanStore=defineStore('learning-plans',()=>{
   const saved=getDataCenterValue<{plans?:UserLearningPlan[]}>('learning-plans',{})
@@ -18,10 +19,10 @@ export const useLearningPlanStore=defineStore('learning-plans',()=>{
   const selectedCatalog=computed(()=>selectedPlanId.value===BUILTIN_PLAN_ID?curriculumEntry(selectedCatalogId.value):undefined)
   watch(selectedPlanId,()=>{selectedCatalogId.value=''})
   function selectCatalog(id:string){if(selectedPlanId.value!==BUILTIN_PLAN_ID||!curriculumEntry(id))return;selectedCatalogId.value=id;manager.value=null}
-  const manager=ref<null|{kind:'plan'|'module'|'point'|'tree'|'overview';moduleId?:string;lessonId?:string}>(null)
+  const manager=ref<null|{kind:'plan'|'module'|'point'|'overview';moduleId?:string;lessonId?:string}>(null)
   const selectedPlan=computed(()=>plans.value.find(plan=>plan.id===selectedPlanId.value))
   const allLessons=computed(()=>[...TENSOR_LESSONS,...plans.value.flatMap(plan=>plan.modules.flatMap(module=>module.points.map(point=>point.lesson)))])
-  const practiceNodes=computed<ResearchPracticeNode[]>(()=>[...RESEARCH_PRACTICE_NODES,...plans.value.flatMap(plan=>plan.modules.flatMap(module=>module.points.map(point=>({id:point.lesson.id,name:point.lesson.name,summary:point.lesson.objective,kind:'lesson' as const,prerequisites:plan.tree.find(node=>node.lessonId===point.lesson.id)?.prerequisites??[]}))))])
+  const practiceNodes=computed<ResearchPracticeNode[]>(()=>[...RESEARCH_PRACTICE_NODES,...plans.value.flatMap(plan=>plan.modules.flatMap(module=>module.points.map(point=>({id:point.lesson.id,name:point.lesson.name,summary:point.lesson.objective,kind:'lesson' as const,prerequisites:[]}))))])
   function pointFor(id:string){for(const plan of plans.value)for(const module of plan.modules){const point=module.points.find(point=>point.lesson.id===id);if(point)return {plan,module,point}}}
   function tutorialFor(id:string){return RESEARCH_TUTORIALS[id]??pointFor(id)?.point.tutorial}
   function tierFor(id:string){return pointFor(id)?.point.tier}
@@ -30,6 +31,7 @@ export const useLearningPlanStore=defineStore('learning-plans',()=>{
   function update(change:(plans:UserLearningPlan[])=>UserLearningPlan[]){const operation=writes.catch(()=>undefined).then(async()=>{const next=change(plans.value);await saveDataCenterValue('learning-plans',{version:1,plans:next});plans.value=next});writes=operation;return operation}
   function prepareKnowledge(points:UserKnowledgePoint[]){if(!useAiStore().isConfigured)return;void (async()=>{for(const point of points.filter(point=>!point.card)){try{await useTutorialKnowledgeStore().ensure(point.lesson,point.tutorial)}catch{ /* Tutorial remains readable; summary can be retried from its page. */ }}})()}
   function editable(id:string){if(!plans.value.some(plan=>plan.id===id))throw new Error('推荐计划只读。');return id}
+  async function saveOverview(planId:string,overview:LearningOverview){editable(planId);await update(current=>current.map(plan=>plan.id===planId?{...plan,overview}:plan))}
   async function addPlan(plan:UserLearningPlan){if(!plan.id.startsWith('user-plan:')||plans.value.some(item=>item.id===plan.id))throw new Error('学习计划标识无效。');const workspacePath=await invoke<string>('create_learning_plan_workspace',{planId:plan.id,name:plan.name});await update(current=>[...current,{...plan,workspacePath}]);selectedPlanId.value=plan.id;prepareKnowledge(plan.modules.flatMap(module=>module.points));try{await saveDataCenterValue('workspace-active-root',workspacePath)}catch{};if(typeof window!=='undefined')window.dispatchEvent(new CustomEvent('research-workspace-organized',{detail:{workspacePath}}))}
   async function addModule(planId:string,name:string,parentId=''){editable(planId);if(!name.trim()||name.length>100)throw new Error('请输入 1 至 100 字的模块名称。');const id=`user-module:${crypto.randomUUID()}`;await update(current=>current.map(plan=>{if(plan.id!==planId)return plan;if(parentId&&!plan.modules.some(module=>module.id===parentId))throw new Error('父模块不存在。');return {...plan,modules:[...plan.modules.map(module=>module.id===parentId?{...module,childOrder:[...planChildren(plan,parentId).map(item=>item.id),id]}:module),{id,name:name.trim(),points:[],parentId}]}}));return id}
   async function addPoint(planId:string,moduleId:string,point:UserKnowledgePoint){editable(planId);if(!plans.value.find(plan=>plan.id===planId)?.modules.some(module=>module.id===moduleId))throw new Error('模块不存在。');await update(current=>current.map(plan=>plan.id===planId?{...plan,modules:plan.modules.map(module=>module.id===moduleId?{...module,points:[...module.points,point]}:module)}:plan));prepareKnowledge([point])}
@@ -59,6 +61,6 @@ export const useLearningPlanStore=defineStore('learning-plans',()=>{
   }
   async function manageEntries(planId:string,ids:string[],action:'delete'|'up'|'down'|'move',targetId=''){editable(planId);await update(current=>current.map(plan=>plan.id===planId?changePlanEntries(plan,ids,action,targetId):plan))}
   const moduleOptions=computed(()=>selectedPlan.value?.modules.map(module=>({id:module.id,name:moduleLabel(selectedPlan.value!,module)}))??[])
-  return {plans,selectedPlanId,selectedPlan,selectedCatalogId,selectedCatalog,selectCatalog,manager,allLessons,practiceNodes,pointFor,tutorialFor,tierFor,pathFor,addPlan,addModule,addPoint,addPointToSpace,setTreeNode,managePoints,manageEntries,moduleOptions}
+  return {plans,selectedPlanId,selectedPlan,selectedCatalogId,selectedCatalog,selectCatalog,manager,allLessons,practiceNodes,pointFor,tutorialFor,tierFor,pathFor,addPlan,addModule,addPoint,addPointToSpace,setTreeNode,saveOverview,managePoints,manageEntries,moduleOptions}
 })
 if(import.meta.hot)import.meta.hot.accept(acceptHMRUpdate(useLearningPlanStore,import.meta.hot))

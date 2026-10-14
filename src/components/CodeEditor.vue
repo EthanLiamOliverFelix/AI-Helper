@@ -7,6 +7,7 @@ import { monaco } from '../monaco'
 import { configureMonaco } from '../monaco'
 import { VueMonacoEditor } from '@guolao/vue-monaco-editor'
 import { formatCode } from '../utils/codeFormatter'
+import { PYTHON_EDITOR_OPTIONS } from '../utils/pythonEditor'
 import CodeVersionManager from './CodeVersionManager.vue'
 import EditorRunControl from './EditorRunControl.vue'
 import EditorAnswerCheck from './EditorAnswerCheck.vue'
@@ -89,6 +90,7 @@ watch(() => settings.resolvedTheme, () => { editorKey.value++ })
 
 watch(() => settings.regionZoom.code, value => { editorRef.value?.updateOptions({ fontSize: 14 * value }); editorRef.value?.layout() })
 const editorOptions = computed(() => ({
+  ...(store.currentLanguage==='python'?PYTHON_EDITOR_OPTIONS:{}),
   automaticLayout: true,
   fontSize: 14 * settings.regionZoom.code,
   fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', 'Courier New', monospace",

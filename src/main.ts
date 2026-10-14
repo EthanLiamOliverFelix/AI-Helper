@@ -13,7 +13,9 @@ async function bootstrap() {
   const prefersDark = window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true
   applyResolvedTheme(resolveThemeMode(normalizeThemeMode(savedTheme), prefersDark))
   await applyAppZoom(1).catch(error => console.error('初始化界面缩放失败', error))
-  const app = createApp(App)
+  const root = window.location.hash === '#mentor-explanation'
+    ? (await import('./components/MentorExplanation.vue')).default : App
+  const app = createApp(root)
 
   app.use(createPinia())
 

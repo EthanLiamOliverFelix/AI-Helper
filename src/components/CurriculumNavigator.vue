@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KnowledgeMasteryMark from './KnowledgeMasteryMark.vue'
 import { computed, ref } from 'vue'
 import { CURRICULUM_MODULES, CURRICULUM_STAGES, TENSOR_LESSON_CHAPTERS } from '../data/researchCatalog'
 import { TENSOR_LESSONS } from '../data/researchCurriculum'
@@ -30,7 +31,7 @@ function open(id:string,exerciseId=''){plans.selectCatalog(id);workspace.selecte
         <details v-for="group in module.groups" :key="group.id" class="catalog-group" :open="!!search||plans.selectedCatalog?.group.id===group.id||tensorChapter===group.id">
           <summary><i class="codicon codicon-chevron-right" aria-hidden="true" /><span>{{group.name}}</span><small>{{group.topics.length+tensorCount(group.id)}}</small></summary>
           <div v-if="tensorCount(group.id)" class="existing-lessons"><small class="existing-label">已有练习</small><slot name="tensor" :chapter-id="group.id" :query="search" /></div>
-          <div v-for="topic in group.topics" :key="topic.id"><button :class="{selected:plans.selectedCatalogId===topic.id}" :aria-current="plans.selectedCatalogId===topic.id?'page':undefined" :title="`${topic.id} · ${topic.name}`" @click="open(topic.id)"><span>{{topic.name}}</span><small>{{topic.kind==='optional'?'选学':topic.kind==='advanced'?'进阶':workspace.passedLessons.includes(topic.id)?'已通过':''}}</small></button></div>
+          <div v-for="topic in group.topics" :key="topic.id"><button :class="{selected:plans.selectedCatalogId===topic.id}" :aria-current="plans.selectedCatalogId===topic.id?'page':undefined" :title="`${topic.id} · ${topic.name}`" @click="open(topic.id)"><span>{{topic.name}}</span><KnowledgeMasteryMark :lesson-id="topic.id" /><small v-if="!workspace.isKnowledgeSelfMastered(topic.id)">{{topic.kind==='optional'?'选学':topic.kind==='advanced'?'进阶':workspace.passedLessons.includes(topic.id)?'已通过':''}}</small></button></div>
         </details>
       </details>
     </section>

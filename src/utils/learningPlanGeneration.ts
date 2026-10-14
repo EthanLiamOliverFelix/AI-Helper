@@ -4,7 +4,7 @@ import type { ResearchTutorial } from '../data/researchTutorials'
 import type { ExerciseTier } from './researchGeneration'
 export interface UserKnowledgePoint { lesson: ResearchLesson; tutorial: ResearchTutorial; tier: ExerciseTier; requirement: string; prompt: string; card?:{knowledge:string[];acceptance:string[];sources:{title:string;url:string}[]} }
 export interface UserLearningModule { id: string; name: string; points: UserKnowledgePoint[]; parentId?:string; childOrder?:string[] }
-export interface UserLearningPlan { workspacePath?:string; id: string; name: string; requirement: string; prompt: string; modules: UserLearningModule[]; tree: {lessonId:string; prerequisites:string[]}[] }
+export interface UserLearningPlan { overview?:import('./learningOverview').LearningOverview; workspacePath?:string; id: string; name: string; requirement: string; prompt: string; modules: UserLearningModule[]; tree: {lessonId:string; prerequisites:string[]}[] }
 function text(value:unknown, label:string, max=18000):string { if(typeof value!=='string' || !value.trim() || value.length>max) throw new Error(`${label}缺失或过长。`); return value.trim() }
 function array(value:unknown, label:string, max=12):any[] { if(!Array.isArray(value)||value.length>max) throw new Error(`${label}格式不正确。`); return value }
 function object(value:any):any { if(!value || typeof value!=='object'||Array.isArray(value)) throw new Error('生成内容必须为对象。'); return value }

@@ -1,4 +1,5 @@
 pub mod ai;
+pub mod mentor_window;
 pub mod callback;
 pub mod codeforces;
 pub mod data_center;

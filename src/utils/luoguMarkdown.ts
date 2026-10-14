@@ -1,6 +1,7 @@
 import getLuoguProcessor from 'lg-markdown-processor'
 import rehypeStringify from 'rehype-stringify'
 import remarkDirective from 'remark-directive'
+import remarkGfm from 'remark-gfm'
 
 type Node = {
   type: string
@@ -184,7 +185,7 @@ function rehypeLuoguExtensions() {
 const processor = getLuoguProcessor({
   remarkPlugins: [remarkDirective, remarkLuoguExtensions],
   rehypePlugins: [rehypeLuoguExtensions],
-}).use(rehypeStringify).freeze()
+}).use(remarkGfm, { singleTilde: false }).use(rehypeStringify).freeze()
 
 /** Render Luogu-flavoured Markdown, including math, GFM and Luogu directives. */
 export function renderLuoguMarkdown(markdown: string) {

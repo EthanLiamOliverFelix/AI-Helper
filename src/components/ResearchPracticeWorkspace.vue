@@ -14,11 +14,11 @@ const locked = computed(() => node.value && practiceNodeLocked(node.value, works
 </script>
 <template>
   <div class="practice-workspace"><CurriculumPlaceholder v-if="plans.selectedCatalog" practice /><ResearchKnowledgeMap v-else-if="!node" />
-    <template v-else><div class="back"><button @click="workspace.selectedPracticeNodeId = ''">← 返回技能树</button><span>{{ node.name }}</span></div>
-      <div v-if="locked" class="placeholder"><h1>前置知识尚未完成</h1><p>返回技能树完成前置复盘，或显式跳过前置知识后继续。</p></div>
+    <template v-else><div class="back"><button @click="workspace.selectedPracticeNodeId = ''">← 返回学习概览</button><span>{{ node.name }}</span></div>
+      <div v-if="locked" class="placeholder"><h1>前置知识尚未完成</h1><p>请从左侧目录完成前置知识点后继续。</p></div>
       <div v-else-if="node.kind === 'lesson'" class="node-workspace"><KnowledgeQuizWorkspace :key="node.id" :lesson-id="node.id" /></div>
       <ResearchTrainingLab v-else-if="node.kind === 'project'" :key="node.id" />
-      <div v-else class="placeholder"><h1>{{ node.name }}</h1><p>{{ node.summary }}</p><p>实践内容规划中。这里将提供应用案例与配套练习；当前尚未开放。已有相关基础时可返回技能树显式跳过此节点。</p></div>
+      <div v-else class="placeholder"><h1>{{ node.name }}</h1><p>{{ node.summary }}</p><p>实践内容规划中。这里将提供应用案例与配套练习；当前尚未开放。可以先从左侧目录学习相关知识点。</p></div>
     </template>
   </div>
 </template>

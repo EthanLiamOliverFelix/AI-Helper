@@ -10,7 +10,7 @@ import '@vscode/codicons/dist/codicon.css'
 const workbench = useWorkbenchStore()
 const items: Array<{ id: ActivityId; icon: string; label: string }> = [
   { id: 'files', icon: 'codicon-files', label: '资源管理器' },
-  { id: 'practice', icon: 'codicon-type-hierarchy', label: '学习计划 · 题单与知识树' },
+  { id: 'practice', icon: 'codicon-type-hierarchy', label: '学习计划 · 知识点与练习' },
   { id: 'papers', icon: 'codicon-file-pdf', label: '论文阅读' },
   { id: 'ai', icon: 'codicon-sparkle', label: 'AI 辅助' },
   { id: 'notes', icon: 'codicon-book', label: '科研笔记' },

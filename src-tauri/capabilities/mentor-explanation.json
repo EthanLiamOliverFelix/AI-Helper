@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "mentor-explanation",
+  "description": "Local always-on-top mentor explanation window",
+  "windows": ["mentor-explanation"],
+  "permissions": ["core:default", "core:event:allow-listen", "core:window:allow-close", "core:webview:allow-set-webview-zoom"]
+}

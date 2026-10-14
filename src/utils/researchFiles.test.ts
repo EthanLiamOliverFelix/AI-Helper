@@ -103,6 +103,7 @@ describe('generated exercise files', () => {
     vi.stubGlobal('window', { dispatchEvent: vi.fn() })
     calls.invoke.mockImplementation(async (command, args) => {
       if (command === 'prepare_learning_exercise') return { path: 'F:/study/Tensor/01/教程例题/solution.py' }
+      if (command === 'list_workspace_entries') return []
       if (command === 'create_workspace_folder') return 'F:/study/Tensor/01/exercise'
       if (command === 'create_workspace_file') return { path: 'F:/study/Tensor/01/exercise/solution.py' }
       if (command === 'create_workspace_text') return `${args.parentPath}/${args.name}`
@@ -113,5 +114,42 @@ describe('generated exercise files', () => {
     expect(calls.invoke).toHaveBeenCalledWith('save_workspace_text', expect.objectContaining({ path: 'F:/study/Tensor/01/exercise/check.py', expected: '' }))
     expect(calls.invoke.mock.calls.filter(([name]) => name === 'save_workspace_file').every(([, args]) => !args.path.endsWith('tensor_create.py'))).toBe(true)
     vi.unstubAllGlobals()
+  })
+  it('reopens existing solution code and fills missing support files without overwriting any user files', async () => {
+    vi.stubGlobal('window', { dispatchEvent: vi.fn() })
+    calls.invoke.mockReset()
+    const items = new Map<string, { path: string; name: string; isDirectory: boolean }[]>()
+    const folder = 'F:/study/Tensor/01/实验-创建张量-stable-id'
+    items.set('F:/study/Tensor/01', [{ path: folder, name: '实验-创建张量-stable-id', isDirectory: true }])
+    items.set(folder, [{ path: `${folder}/solution.py`, name: 'solution.py', isDirectory: false }])
+    calls.invoke.mockImplementation(async (command, args) => {
+      if (command === 'prepare_learning_exercise') return { path: 'F:/study/Tensor/01/教程例题/solution.py' }
+      if (command === 'list_workspace_entries') return items.get(args.rootPath) ?? []
+      if (command === 'get_workspace_draft_info') return { path: args.path }
+      if (command === 'create_workspace_text') {
+        const path = `${args.parentPath}/${args.name}`
+        items.get(folder)!.push({ path, name: args.name, isDirectory: false })
+        return path
+      }
+    })
+    const task: GeneratedExercise = { id: 'stable-id', lessonId: 'tensor-create', createdAt: 0, title: '创建张量', mode: 'blank', starter: '新模板', statement: '任务', requirements: [], hints: [], tests: 'assert True' }
+    try {
+      expect((await createGeneratedExerciseFiles(TENSOR_LESSONS[0], task)).path).toBe(`${folder}/solution.py`)
+      expect(calls.invoke).not.toHaveBeenCalledWith('create_workspace_folder', expect.anything())
+      expect(calls.invoke).not.toHaveBeenCalledWith('save_workspace_file', expect.anything())
+      expect(calls.invoke).toHaveBeenCalledWith('save_workspace_text', expect.objectContaining({ path: `${folder}/check.py`, text: 'assert True' }))
+      calls.invoke.mockClear()
+      await createGeneratedExerciseFiles(TENSOR_LESSONS[0], task)
+      expect(calls.invoke).not.toHaveBeenCalledWith('create_workspace_text', expect.anything())
+      expect(calls.invoke).not.toHaveBeenCalledWith('save_workspace_text', expect.anything())
+    } finally { vi.unstubAllGlobals(); calls.invoke.mockReset() }
+  })
+  it('reports a file occupying the exercise directory instead of overwriting it', async () => {
+    calls.invoke.mockReset().mockImplementation(async command => {
+      if (command === 'prepare_learning_exercise') return { path: 'F:/study/point/教程例题/solution.py' }
+      if (command === 'list_workspace_entries') return [{ path: 'F:/study/point/实验-任务-id', name: '实验-任务-id', isDirectory: false }]
+    })
+    await expect(createGeneratedExerciseFiles(TENSOR_LESSONS[0], { id: 'id', title: '任务' } as GeneratedExercise)).rejects.toThrow('同名文件占用了练习目录')
+    expect(calls.invoke).not.toHaveBeenCalledWith('create_workspace_file', expect.anything())
   })
 })

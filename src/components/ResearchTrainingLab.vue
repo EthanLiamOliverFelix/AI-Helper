@@ -64,7 +64,7 @@ async function toggleStage(index: number) {
 </script>
 <template>
   <div class="training-workspace">
-    <header><small>技能树 · 综合项目实践</small><h1>{{ node?.name ?? "模型训练工作台" }}</h1><p>{{ node?.summary }}</p></header>
+    <header><small>学习计划 · 综合项目实践</small><h1>{{ node?.name ?? "模型训练工作台" }}</h1><p>{{ node?.summary }}</p></header>
       <p>用你配置的导师模型生成项目训练计划，先做 baseline，再做评测与改进。计划不会自动下载数据或开始训练。</p>
       <section class="plan-builder"><h2>制定项目实践计划</h2><label>训练目标<textarea v-model="goal" rows="3" @input="prompt = ''" /></label><div class="input-row"><label>计算环境<input v-model="hardware" @input="prompt = ''" /></label><label>时间预算<input v-model="hours" @input="prompt = ''" /></label></div><details><summary @click="prompt ||= trainingPrompt(node ?? module, goal, hardware, hours)">调整计划提示词</summary><textarea v-model="prompt" rows="10" aria-label="训练计划提示词" /></details><button class="primary" :disabled="busy" @click="generate">{{ busy ? '处理中…' : '生成项目计划' }}</button></section>
       <section v-if="plans.length" class="saved-plans"><h2>我的项目计划</h2><select v-model="selectedPlanId" aria-label="选择已保存的训练计划"><option value="">最近的计划</option><option v-for="item in plans" :key="item.id" :value="item.id">{{ item.title }} · {{ new Date(item.createdAt).toLocaleDateString() }}</option></select>

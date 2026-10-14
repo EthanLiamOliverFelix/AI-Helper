@@ -21,9 +21,12 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(debug_session::DebugSessions::default())
+        .manage(commands::mentor_window::MentorWindowState::default())
         .manage(commands::terminal::TerminalSessions::default())
         .manage(network_session::IsolatedWebSessions::default())
         .invoke_handler(tauri::generate_handler![
+            commands::mentor_window::open_mentor_explanation,
+            commands::mentor_window::get_mentor_explanation,
             commands::papers::list_papers,
             commands::papers::import_papers,
             commands::papers::read_paper,
@@ -57,6 +60,8 @@ pub fn run() {
             data_center::restore_data_center_backup,
             data_center::export_data_center,
             data_center::import_data_center,
+            data_center::export_learning_record,
+            data_center::import_learning_record,
             diagnostics::record_oj_diagnostic,
             diagnostics::get_oj_diagnostics,
             diagnostics::export_oj_diagnostics,
@@ -126,6 +131,7 @@ pub fn run() {
             workspace::detect_toolchains,
             ai::list_ai_models,
             ai::ai_chat,
+            ai::mentor_function_prompts,
             ai::ai_chat_stream,
             oj::import_problem_url,
             oj::fetch_problems_luogu,

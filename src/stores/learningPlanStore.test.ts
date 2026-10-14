@@ -8,6 +8,7 @@ import { useResearchStore } from './researchStore'
 import { useResearchWorkspaceStore } from './researchWorkspaceStore'
 import { parsePlanResponse, parseKnowledgePoint, knowledgeGenerationPrompt } from '../utils/learningPlanGeneration'
 import { practiceNodeLocked } from '../data/researchPracticeTree'
+import { customOverviewSnapshot, parseLearningOverview } from '../utils/learningOverview'
 import ResearchNavigator from '../components/ResearchNavigator.vue'
 import ResearchPracticeWorkspace from '../components/ResearchPracticeWorkspace.vue'
 import LearningPanel from '../components/LearningPanel.vue'
@@ -36,7 +37,7 @@ it('persists paired tutorials and question-list identities without creating a sk
   expect(research.selectedLesson.name).toBe('均值归一化')
   for(const practice of [false,true]){const html=await renderToString(createSSRApp(ResearchNavigator,{practice}));expect(html).toContain('时间序列计划');expect(html).toContain('数据处理');expect(html).toContain('均值归一化');expect(html).not.toContain('PyTorch: Tensor 基础')}
   const tutorial=await renderToString(createSSRApp(LearningPanel));expect(tutorial).toContain('移除均值');expect(tutorial).not.toContain('TENSOR 基础')
-  const map=await renderToString(createSSRApp(ResearchPracticeWorkspace));expect(map).toContain('尚未添加知识树');expect(map).not.toContain('Tensor 创建与类型')
+  const map=await renderToString(createSSRApp(ResearchPracticeWorkspace));expect(map).toContain('学习情况概览');expect(map).toContain('AI 分析学习概况');expect(map).not.toContain('手动添加知识树节点');expect(map).not.toContain('Tensor 创建与类型')
   setActivePinia(createPinia());expect(useLearningPlanStore().pointFor(id)?.plan.name).toBe('时间序列计划')
 })
 it('rejects modifications to the recommended plan and supports manual custom modules',async()=>{
@@ -48,13 +49,13 @@ it('rejects modifications to the recommended plan and supports manual custom mod
   expect(store.selectedPlan?.modules[1].points[0].requirement).toBe('用户需求')
   expect(store.selectedPlan?.tree).toEqual([])
 })
-it('reuses completion counts, generation and dependency skipping for custom points',async()=>{
+it('reuses completion counts and generation without locking custom points behind legacy tree dependencies',async()=>{
   const {store,plan,id}=await create(),workspace=useResearchWorkspaceStore()
   const moduleId=plan.modules[0].id,second=parseKnowledgePoint({...point,name:'后续知识'},'数据处理','','')
   await store.addPoint(plan.id,moduleId,second)
   await store.setTreeNode(plan.id,second.lesson.id,[id])
   const node=()=>store.practiceNodes.find(node=>node.id===second.lesson.id)!
-  expect(practiceNodeLocked(node(),workspace.passedLessons,workspace.passedNodes,workspace.data.skippedNodes)).toBe(true)
+  expect(practiceNodeLocked(node(),workspace.passedLessons,workspace.passedNodes,workspace.data.skippedNodes)).toBe(false)
   await workspace.setNodeSkipped(id,true)
   expect(practiceNodeLocked(node(),workspace.passedLessons,workspace.passedNodes,workspace.data.skippedNodes)).toBe(false)
   await expect(store.setTreeNode(plan.id,id,[second.lesson.id])).rejects.toThrow('循环')
@@ -92,6 +93,24 @@ it('does not expose partially generated plans when validation or persistence fai
 })
 
 const card={name:'二维卷积',tier:'function',knowledge:['卷积核与局部感受野'],acceptance:['计算卷积输出尺寸'],sources:[{title:'Conv2d',url:'https://docs.pytorch.org/docs/stable/generated/torch.nn.Conv2d.html'}]}
+it('persists capability analysis in its own plan, resumes it and flags changed progress',async()=>{
+ const {store,plan,id}=await create()
+ const snapshot=customOverviewSnapshot(plan,()=>({selfMastered:false,passed:false,completed:0,total:0}))
+ const capability={current:'尚无通过证据',outcome:'可独立处理数据',practice:'实现数据处理工具并检查输出'}
+ const overview=parseLearningOverview(JSON.stringify({overall:capability,modules:plan.modules.map(module=>({id:module.id,...capability}))}),snapshot)
+ await store.saveOverview(plan.id,overview)
+ setActivePinia(createPinia());const restored=useLearningPlanStore();restored.selectedPlanId=plan.id
+ const workspace=useResearchWorkspaceStore();workspace.selectedPracticeNodeId=''
+ const html=await renderToString(createSSRApp(ResearchPracticeWorkspace))
+ expect(html).toContain('可独立处理数据');expect(html).toContain('重新分析学习概况')
+ expect(html).not.toContain('模块或完成情况已变化')
+ await workspace.setKnowledgeSelfMastered(id,true)
+ expect(await renderToString(createSSRApp(ResearchPracticeWorkspace))).toContain('模块或完成情况已变化')
+ await expect(restored.saveOverview(BUILTIN_PLAN_ID,overview)).rejects.toThrow('推荐计划只读')
+ mock.save.mockRejectedValueOnce(new Error('保存失败'))
+ await expect(restored.saveOverview(plan.id,{...overview,overall:{...capability,current:'更新'}})).rejects.toThrow('保存失败')
+ expect(restored.selectedPlan?.overview?.overall.current).toBe('尚无通过证据')
+})
 it('persists nested module moves and protects read-only plans and failed writes',async()=>{
   const {store,plan,id}=await create(),root=plan.modules[0].id
   const child=await store.addModule(plan.id,'卷积基础',root)

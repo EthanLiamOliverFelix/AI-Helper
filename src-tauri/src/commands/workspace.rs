@@ -1867,6 +1867,7 @@ pub async fn create_workspace_folder(
     app: AppHandle,
     parent_path: Option<String>,
     name: String,
+    reuse_existing: Option<bool>,
 ) -> Result<String, String> {
     let root = root_for_path(&app, parent_path.as_deref())?;
     tokio::fs::create_dir_all(&root)
@@ -1875,11 +1876,19 @@ pub async fn create_workspace_folder(
     let parent = canonical_workspace_parent(&root, parent_path.as_deref())?;
     let target = parent.join(validate_child_name(&name)?);
     if target.exists() {
+        if reuse_existing.unwrap_or(false) && target.is_dir() {
+            return canonical_workspace_parent(&root, Some(&target.to_string_lossy()))
+                .map(|path| path.to_string_lossy().into_owned());
+        }
         return Err("同名文件或文件夹已经存在".into());
     }
-    tokio::fs::create_dir(&target)
-        .await
-        .map_err(|e| format!("创建文件夹失败: {}", e))?;
+    if let Err(error) = tokio::fs::create_dir(&target).await {
+        if reuse_existing.unwrap_or(false) && error.kind() == std::io::ErrorKind::AlreadyExists && target.is_dir() {
+            return canonical_workspace_parent(&root, Some(&target.to_string_lossy()))
+                .map(|path| path.to_string_lossy().into_owned());
+        }
+        return Err(format!("创建文件夹失败: {}", error));
+    }
     Ok(target.to_string_lossy().into_owned())
 }
 

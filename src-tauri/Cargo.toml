@@ -1,6 +1,6 @@
 [package]
 name = "ai-helper"
-version = "19.0.0"
+version = "19.1.0"
 description = "A local-first AI research learning desktop workspace"
 authors = ["EthanLiamOliverFelix"]
 license = "MIT"

@@ -5,6 +5,7 @@ import QuizGenerator from './QuizGenerator.vue'
 import QuizAnswer from './QuizAnswer.vue'
 import { QUIZ_LABELS } from '../utils/knowledgeQuiz'
 import type { GeneratedExercise } from '../utils/researchGeneration'
+import { splitCodingStatement } from '../utils/codingStatement'
 import { useTutorialKnowledgeStore } from '../stores/tutorialKnowledgeStore'
 import { useLearningPlanStore } from '../stores/learningPlanStore'
 import { hasAutomaticCheck } from '../utils/exerciseVerification'
@@ -80,6 +81,8 @@ async function saveEdit() {
 function returnDetail() { workspace.practicePage = 'detail'; error.value = '' }
 const exercises = computed(() => workspace.data.exercises.filter(item => !item.practiceSetId && item.lessonId === research.selectedId && item.source !== 'builtin'))
 const selectedExercise = computed(() => exercises.value.find(item => item.id === selectedExerciseId.value) ?? exercises.value[0])
+const codingContent = computed(() => splitCodingStatement(selectedExercise.value?.statement ?? ''))
+const codingHints = computed(() => [...(selectedExercise.value?.hints ?? []), ...codingContent.value.hints])
 watch(() => research.selectedId, () => { error.value = ''; customPrompt.value = ''; tierChoice.value = 'auto'; tier.value = (plans.tierFor(research.selectedId) ?? defaultExerciseTier(research.selectedLesson)) })
 watch(tierChoice, value => { tier.value = value === 'auto' ? (plans.tierFor(research.selectedId) ?? defaultExerciseTier(research.selectedLesson)) : value; customPrompt.value = '' })
 watch([difficulty, knowledgeScope, tierChoice], () => { customPrompt.value = '' })
@@ -148,7 +151,7 @@ function askTutor() {
   <div v-else class="research-learning">
 
     <header>
-      <div class="lesson-heading"><div><small>{{ practice ? '技能树 · 专项练习' : '学习路径 · 概念教程' }} · {{ plans.pointFor(research.selectedId) ? research.selectedLesson.category : 'TENSOR 基础' }}</small><h1>{{ practice ? (workspace.practicePage === 'generate' ? '生成新练习' : workspace.practicePage === 'edit' ? '编辑题目' : selectedExercise?.title ?? research.selectedLesson.name) : research.selectedLesson.name }}</h1></div>
+      <div class="lesson-heading"><div><small>{{ practice ? '学习计划 · 专项练习' : '学习路径 · 概念教程' }} · {{ plans.pointFor(research.selectedId) ? research.selectedLesson.category : 'TENSOR 基础' }}</small><h1>{{ practice ? (workspace.practicePage === 'generate' ? '生成新练习' : workspace.practicePage === 'edit' ? '编辑题目' : selectedExercise?.title ?? research.selectedLesson.name) : research.selectedLesson.name }}</h1></div>
         <div class="lesson-tags" tabindex="0" aria-label="学习标签与提示"><span>学习标签</span><i class="codicon codicon-chevron-down" aria-hidden="true" /><div class="tags-popup" role="tooltip"><div class="tag-list"><span>{{plans.pointFor(research.selectedId)?'自建知识点':'PyTorch'}}</span><span>CPU</span><span>{{ research.selectedLesson.name }}</span></div><p>环境：{{plans.pointFor(research.selectedId)?'Python · 按教程使用依赖':'Python + PyTorch'}}</p><p>前置：{{ research.selectedLesson.prerequisites.map(id => plans.allLessons.find(item => item.id === id)?.name).join('、') || '无' }}</p><p>{{ research.selectedLesson.hint }}</p></div></div>
       </div>
       <p v-if="workspace.practicePage !== 'generate' || !practice" class="page-purpose">{{ practice ? '在这里独立实现、对比结果并复盘。遇到困难时可以咨询 AI 导师。' : '先读概念讲解、示例与思考问题，再用页末的一道例题巩固理解。' }}</p>
@@ -156,7 +159,7 @@ function askTutor() {
       <div v-if="practice && !locked && workspace.practicePage === 'detail' && selectedExercise" class="actions primary-actions exercise-actions"><button v-if="!selectedExercise.quiz" :disabled="busy" @click="openCode">{{ selectedExercise.path || (selectedExercise.source === 'builtin' && research.progress.files[research.selectedId]) ? '打开已有代码' : '创建练习代码' }}</button><button :disabled="busy" @click="openNote">记录实验笔记</button><button @click="askTutor">咨询这道题</button></div>
       <div v-if="!practice" class="actions primary-actions tutorial-actions"><button :disabled="busy" @click="openNote">记录学习笔记</button><button @click="askTutor">请导师讲解</button></div>
     </header>
-    <main><p v-if="locked" class="workflow">前置知识尚未完成。请到科研技能树完成复盘，或显式跳过前置知识。</p>
+    <main><p v-if="locked" class="workflow">前置知识尚未完成。请从左侧目录完成前置知识点。</p>
         <article v-if="!practice && !locked" class="tutorial-content">
           <h2>概念讲解</h2><p class="overview"><ResearchText :text="research.selectedLesson.explanation" /></p>
           <section v-for="(section, index) in tutorial.sections" :key="`${research.selectedId}:${section.title}`" class="tutorial-section"><h3><span>{{ String(index + 1).padStart(2, '0') }}</span>{{ section.title }}</h3><p><ResearchText :text="section.body" /></p><pre v-if="section.example"><code>{{ section.example }}</code></pre><details v-if="section.question" class="reflection"><summary><i class="codicon codicon-chevron-right" aria-hidden="true" /><span>想一想 · {{ section.question }}</span><small class="answer-expand">查看答案</small><small class="answer-collapse">收起答案</small></summary><div class="reflection-answer"><strong>参考答案</strong><p><ResearchText :text="section.answer" /></p></div></details></section>
@@ -199,11 +202,11 @@ function askTutor() {
             <p v-if="generation?.phase === 'ready' && generation?.error" class="error" role="alert">{{ generation.error }}</p>
             <div class="exercise-title"><div><small>{{ selectedExercise.source === 'builtin' ? '基础练习' : 'AI 生成练习' }} · {{ selectedExercise.quiz ? QUIZ_LABELS[selectedExercise.quiz.kind] : EXERCISE_TIER_LABELS[exerciseTier(selectedExercise)] }}</small></div><div class="actions minor-actions"><button :disabled="busy" @click="startEdit">编辑</button></div></div>
 
-            <section class="experiment-intro"><h3>{{ selectedExercise.quiz ? '题目描述' : exerciseTier(selectedExercise) === 'function' ? '题目描述' : exerciseTier(selectedExercise) === 'training' ? '训练目标' : '项目目标' }}</h3><ResearchStatement :text="selectedExercise.statement" /></section>
+            <section class="experiment-intro"><h3>{{ selectedExercise.quiz ? '题目描述' : exerciseTier(selectedExercise) === 'function' ? '题目描述' : exerciseTier(selectedExercise) === 'training' ? '训练目标' : '项目目标' }}</h3><ResearchStatement :text="selectedExercise.quiz ? selectedExercise.statement : codingContent.statement" /></section>
             <QuizAnswer v-if="selectedExercise.quiz" :key="selectedExercise.id" :exercise="selectedExercise" /><details v-if="selectedExercise.acceptance?.length" class="exercise-hints acceptance-targets"><summary>验收目标 · AI 自动制定</summary><ul><li v-for="item in selectedExercise.acceptance" :key="item"><ResearchText :text="item" /></li></ul></details>
             <section v-if="exerciseTier(selectedExercise) !== 'function' && selectedExercise.requirements?.length" class="experiment-block"><h3>{{ exerciseTier(selectedExercise) === 'training' ? '训练步骤' : '实施步骤' }}</h3><ol class="experiment-steps"><li v-for="(item, index) in selectedExercise.requirements" :key="index"><ResearchText :text="stripResearchListMarker(item)" /></li></ol></section>
             <section v-if="exerciseTier(selectedExercise) === 'project' && selectedExercise.observations?.length" class="experiment-block"><h3>观察与解释</h3><ul class="observation-list"><li v-for="(item, index) in selectedExercise.observations" :key="index"><ResearchText :text="stripResearchListMarker(item)" /></li></ul></section>
-            <details v-if="!selectedExercise.quiz" class="exercise-hints"><summary>提示与代码模板</summary><ul><li v-for="hint in selectedExercise.hints" :key="hint"><ResearchText :text="stripResearchListMarker(hint)" /></li></ul><pre><code>{{ selectedExercise.starter || '# 独立实现：从空白文件开始' }}</code></pre><template v-if="selectedExercise.tests"><h4>{{ hasAutomaticCheck(selectedExercise) ? '验证脚本' : '辅助观测脚本' }}</h4><pre><code>{{ selectedExercise.tests }}</code></pre></template></details>
+            <details v-if="!selectedExercise.quiz" class="exercise-hints"><summary>提示，代码模板和易错点</summary><ul><li v-for="hint in codingHints" :key="hint"><ResearchText :text="stripResearchListMarker(hint)" /></li></ul><pre><code>{{ selectedExercise.starter || '# 独立实现：从空白文件开始' }}</code></pre><template v-if="selectedExercise.tests"><h4>{{ hasAutomaticCheck(selectedExercise) ? '验证脚本' : '辅助观测脚本' }}</h4><pre><code>{{ selectedExercise.tests }}</code></pre></template></details>
           </article>
           <div v-else class="empty-exercises"><h2>这个知识点还没有练习</h2><p>点击左侧题单中的「生成新练习」添加一道题目。</p></div>
         </section>

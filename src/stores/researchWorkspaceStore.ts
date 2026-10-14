@@ -16,7 +16,7 @@ import { validatePracticeBatch, type PracticeSet } from '../utils/practiceSets'
 import { createPracticeSetFiles } from '../utils/researchFiles'
 import { requestResearchGeneration } from '../utils/researchGeneration'
 import { quizPrompt, gradeObjective, gradingPrompt, parseShortGrade, validateQuizAnswer, type QuizKind, type QuizAttempt } from '../utils/knowledgeQuiz'
-interface WorkspaceData { toolEvidence?:Record<string,{text:string;updatedAt:number}>; practiceSets?:PracticeSet[]; foundationVersion?:number; quizAttempts?:Record<string,QuizAttempt[]>; catalogVersion: number; exercises: GeneratedExercise[]; plans: TrainingPlan[]; completedStages: string[]; reviewedNodes: string[]; skippedNodes: string[]; completedExercises: string[]; completedExerciseLessons: Record<string, string>; initialExerciseCounts: Record<string, number> }
+interface WorkspaceData { selfMasteredKnowledge?:string[]; toolEvidence?:Record<string,{text:string;updatedAt:number}>; practiceSets?:PracticeSet[]; foundationVersion?:number; quizAttempts?:Record<string,QuizAttempt[]>; catalogVersion: number; exercises: GeneratedExercise[]; plans: TrainingPlan[]; completedStages: string[]; reviewedNodes: string[]; skippedNodes: string[]; completedExercises: string[]; completedExerciseLessons: Record<string, string>; initialExerciseCounts: Record<string, number> }
 function builtinExamples(): GeneratedExercise[] {
   return TENSOR_LESSONS.map(lesson => ({ id: `builtin:${lesson.id}`, lessonId: lesson.id, title: `${lesson.name} · 教程例题`, statement: lesson.objective, requirements: ['补全 solution.py 中的 TODO，再运行 check.py 验证结果。'], hints: [lesson.hint], observations: ['解释运行结果与本节概念的关系。'], starter: lesson.starter, tests: lesson.check, mode: 'fill', source: 'builtin', createdAt: 0 }))
 }
@@ -33,7 +33,7 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
   const saved = getDataCenterValue<Partial<WorkspaceData>>('research-workspace', {})
   const examples = saved.catalogVersion ? [] : builtinExamples()
   const foundations = !saved.foundationVersion ? foundationExercises() : saved.foundationVersion<2 ? MVP_EXERCISES : []
-  const data = ref<WorkspaceData>({ practiceSets:saved.practiceSets??[], foundationVersion:2, toolEvidence:saved.toolEvidence??{}, quizAttempts:saved.quizAttempts??{}, catalogVersion: 2, exercises: upgradeExampleTemplates([...(saved.exercises ?? []), ...examples.filter(example => !saved.exercises?.some(item => item.id === example.id)), ...foundations.filter(example => !saved.exercises?.some(item=>item.id===example.id))]), plans: saved.plans ?? [], completedStages: saved.completedStages ?? [], reviewedNodes: saved.reviewedNodes ?? [], skippedNodes: saved.skippedNodes ?? [], completedExercises: saved.completedExercises ?? [], completedExerciseLessons: saved.completedExerciseLessons ?? {}, initialExerciseCounts: saved.initialExerciseCounts ?? {} })
+  const data = ref<WorkspaceData>({ selfMasteredKnowledge:saved.selfMasteredKnowledge??[], practiceSets:saved.practiceSets??[], foundationVersion:2, toolEvidence:saved.toolEvidence??{}, quizAttempts:saved.quizAttempts??{}, catalogVersion: 2, exercises: upgradeExampleTemplates([...(saved.exercises ?? []), ...examples.filter(example => !saved.exercises?.some(item => item.id === example.id)), ...foundations.filter(example => !saved.exercises?.some(item=>item.id===example.id))]), plans: saved.plans ?? [], completedStages: saved.completedStages ?? [], reviewedNodes: saved.reviewedNodes ?? [], skippedNodes: saved.skippedNodes ?? [], completedExercises: saved.completedExercises ?? [], completedExerciseLessons: saved.completedExerciseLessons ?? {}, initialExerciseCounts: saved.initialExerciseCounts ?? {} })
   const initialGeneration = ref<Record<string, { busy: boolean; error: string }>>({})
   const generationStatus = ref<Record<string, {busy:boolean; phase:GenerationPhase; error:string; exerciseId?:string}>>({})
   const generationRequests = new Map<string, Promise<GeneratedExercise>>()
@@ -41,7 +41,7 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
   function completedCount(lessonId: string) {
     return (data.value.completedExercises ?? []).filter(id => data.value.completedExerciseLessons?.[id] === lessonId).length
   }
-  const passedLessons = computed(() => [...new Set([...learningPlans.allLessons.map(lesson=>lesson.id),...Object.keys(FOUNDATION_LESSONS),...data.value.exercises.filter(item=>!item.practiceSetId&&curriculumEntry(item.lessonId)).map(item=>item.lessonId)])].filter(id=>{const required=foundationRequiredIds(id);return required?required.every(questionId=>data.value.completedExercises.includes(questionId)):completedCount(id)>=3}))
+  const passedLessons = computed(() => [...new Set([...learningPlans.allLessons.map(lesson=>lesson.id),...Object.keys(FOUNDATION_LESSONS),...(data.value.selfMasteredKnowledge??[]).filter(id=>curriculumEntry(id)||learningPlans.allLessons.some(lesson=>lesson.id===id)),...data.value.exercises.filter(item=>!item.practiceSetId&&curriculumEntry(item.lessonId)).map(item=>item.lessonId)])].filter(id=>{if(isKnowledgeSelfMastered(id))return true;const required=foundationRequiredIds(id);return required?required.every(questionId=>data.value.completedExercises.includes(questionId)):completedCount(id)>=3}))
   const passedNodes = computed(() => [...data.value.reviewedNodes.filter(id => !learningPlans.allLessons.some(lesson => lesson.id === id)), ...passedLessons.value])
   const knowledgeFocus=ref<Record<string,boolean>>({})
   const selectedPracticeNodeId = ref('')
@@ -337,6 +337,14 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
   async function addPlan(plan: TrainingPlan) { await update(current => ({ ...current, plans: [plan, ...current.plans] })) }
   async function setNodeSkipped(id: string, skipped: boolean) { await update(current => ({ ...current, skippedNodes: skipped ? [...new Set([...current.skippedNodes, id])] : current.skippedNodes.filter(item => item !== id) })) }
   async function setNodeReviewed(id: string, reviewed: boolean) { await update(current => ({ ...current, reviewedNodes: reviewed ? [...new Set([...current.reviewedNodes, id])] : current.reviewedNodes.filter(item => item !== id) })) }
+  function isKnowledgeSelfMastered(id: string) { return data.value.selfMasteredKnowledge?.includes(id) ?? false }
+  async function setKnowledgeSelfMastered(id: string, mastered: boolean) {
+    if (!curriculumEntry(id) && !learningPlans.allLessons.some(lesson => lesson.id === id)) throw new Error('请选择有效的知识点。')
+    await update(current => {
+      const ids = current.selfMasteredKnowledge ?? []
+      return { ...current, selfMasteredKnowledge: mastered ? [...new Set([...ids, id])] : ids.filter(item => item !== id) }
+    })
+  }
   async function workspacePathChanged(oldPath: string, newPath?: string) {
     const normalized = oldPath.replace(/\\/g, '/').toLowerCase()
     await update(current => {
@@ -354,7 +362,7 @@ export const useResearchWorkspaceStore = defineStore('research-workspace', () =>
     const key = `${planId}:${index}`
     await update(current => ({ ...current, completedStages: current.completedStages.includes(key) ? current.completedStages.filter(item => item !== key) : [...current.completedStages, key] }))
   }
-  return { data,knowledgeFocus,reorderKnowledgeExercises,ensureKnowledgeBank,saveToolEvidence,practiceSets,setExercises,createPracticeSet,renamePracticeSet,deletePracticeSet,generatePracticeBatch,stopPracticeBatch,discardPracticeBatch,supplementStatus,quizBusy,generateQuiz,submitQuiz,generationStatus, generateExercise, initialGeneration, passedLessons, passedNodes, completedCount, setExerciseCompleted, ensureInitialExercises, selectedPracticeNodeId, selectedExerciseId, practicePage, moduleId, ensureCatalog, addExercise, addGeneratedExercise, editExercise, removeExercise, removeExercises, shiftExercises, reorderExercise, setExercisePath, addPlan, toggleStage, workspacePathChanged, setNodeSkipped, setNodeReviewed }
+  return { data,isKnowledgeSelfMastered,setKnowledgeSelfMastered,knowledgeFocus,reorderKnowledgeExercises,ensureKnowledgeBank,saveToolEvidence,practiceSets,setExercises,createPracticeSet,renamePracticeSet,deletePracticeSet,generatePracticeBatch,stopPracticeBatch,discardPracticeBatch,supplementStatus,quizBusy,generateQuiz,submitQuiz,generationStatus, generateExercise, initialGeneration, passedLessons, passedNodes, completedCount, setExerciseCompleted, ensureInitialExercises, selectedPracticeNodeId, selectedExerciseId, practicePage, moduleId, ensureCatalog, addExercise, addGeneratedExercise, editExercise, removeExercise, removeExercises, shiftExercises, reorderExercise, setExercisePath, addPlan, toggleStage, workspacePathChanged, setNodeSkipped, setNodeReviewed }
 })
 
 if (import.meta.hot) import.meta.hot.accept(acceptHMRUpdate(useResearchWorkspaceStore, import.meta.hot))

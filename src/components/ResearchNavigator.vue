@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KnowledgeMasteryMark from './KnowledgeMasteryMark.vue'
 import CurriculumNavigator from './CurriculumNavigator.vue'
 import { TENSOR_LESSON_CHAPTERS } from '../data/researchCatalog'
 import { RESEARCH_PRACTICE_NODES, practiceNodeLocked, type ResearchPracticeNode } from '../data/researchPracticeTree'
@@ -51,26 +52,26 @@ function changePlan() {
 }
 function newPlan(){plans.manager={kind:'plan'};if(props.practice)openResearchPractice(workbench);else workbench.openLearning()}
 function newPoint(){manageExercises.value=false;plans.manager={kind:'point'};if(props.practice)openResearchPractice(workbench);else workbench.openLearning()}
-function overview() { plans.selectedCatalogId=''; workspace.selectedPracticeNodeId = ""; workspace.practicePage = "detail"; openResearchPractice(workbench) }
+function overview() { plans.manager=null; plans.selectedCatalogId=''; workspace.selectedPracticeNodeId = ""; workspace.practicePage = "detail"; openResearchPractice(workbench) }
 </script>
 
 <template>
-  <nav class="research-navigator" :aria-label="practice ? '技能树练习与项目目录' : '科研教程目录'">
+  <nav class="research-navigator" :aria-label="practice ? '学习计划与练习目录' : '科研教程目录'">
     <div class="navigator-group"><i class="codicon codicon-library" aria-hidden="true" /><strong>{{ practice ? '学习目录' : '学习计划' }}</strong><template v-if="plans.selectedPlan"><button class="batch-manage" @click="newPoint"><i class="codicon codicon-add" aria-hidden="true" />添加知识点</button><button class="batch-manage" :aria-pressed="manageExercises" @click="manageExercises=!manageExercises"><i class="codicon" :class="manageExercises ? 'codicon-check' : 'codicon-checklist'" aria-hidden="true" />{{manageExercises?'完成管理':'批量管理'}}</button></template></div>
     <div class="plan-picker"><select v-model="plans.selectedPlanId" aria-label="选择学习计划" @change="changePlan"><option :value="BUILTIN_PLAN_ID">AI 科研学习 · 推荐计划</option><option v-for="plan in plans.plans" :key="plan.id" :value="plan.id">{{plan.name}}</option></select><button title="创建学习计划" aria-label="创建学习计划" @click="newPlan">＋</button></div>
 
+    <button v-if="practice" class="module-button skill-tree-entry" type="button" @click="overview"><span>学习情况概览</span><i class="codicon codicon-arrow-right" aria-hidden="true" /></button>
     <KnowledgePointManager v-if="plans.selectedPlan && manageExercises" />
     <UserPlanNavigator v-else-if="plans.selectedPlanId!==BUILTIN_PLAN_ID" :practice="practice" />
     <template v-else>
-      <button v-if="practice" class="module-button skill-tree-entry" type="button" @click="overview"><span>知识点技能树</span><i class="codicon codicon-arrow-right" aria-hidden="true" /></button>
       <CurriculumNavigator :practice="practice">
         <template #tensor="{chapterId,query}">
-          <div v-if="practice" class="tensor-exercises"><button v-for="node in tensorNodes.filter(item=>TENSOR_LESSON_CHAPTERS[item.id]===chapterId&&(!query||item.name.toLocaleLowerCase().includes(query)))" :key="node.id" class="lesson-button" :disabled="locked(node)" :class="{selected:workspace.selectedPracticeNodeId===node.id}" @click="selectNode(node)"><span class="lesson-name">{{node.name}}</span><small>{{workspace.passedLessons.includes(node.id)?'已通过':locked(node)?'前置未完成':''}}</small></button></div>
+          <div v-if="practice" class="tensor-exercises"><button v-for="node in tensorNodes.filter(item=>TENSOR_LESSON_CHAPTERS[item.id]===chapterId&&(!query||item.name.toLocaleLowerCase().includes(query)))" :key="node.id" class="lesson-button" :disabled="locked(node)" :class="{selected:workspace.selectedPracticeNodeId===node.id}" @click="selectNode(node)"><span class="lesson-name">{{node.name}}</span><KnowledgeMasteryMark :lesson-id="node.id" /><small v-if="!workspace.isKnowledgeSelfMastered(node.id)">{{workspace.passedLessons.includes(node.id)?'已通过':locked(node)?'前置未完成':''}}</small></button></div>
           <div v-else class="lesson-list">
         <button v-for="(lesson, index) in TENSOR_LESSONS.filter(item=>TENSOR_LESSON_CHAPTERS[item.id]===chapterId&&(!query||item.name.toLocaleLowerCase().includes(query)))" :key="lesson.id" type="button" class="lesson-button" :class="{ selected: !plans.selectedCatalog && research.selectedId === lesson.id }" :disabled="locked(RESEARCH_PRACTICE_NODES.find(node => node.id === lesson.id)!)" :aria-current="!plans.selectedCatalog && research.selectedId === lesson.id ? 'page' : undefined" @click="selectLesson(lesson.id)">
           <span class="lesson-index">{{ String(index + 1).padStart(2, '0') }}</span>
           <span class="lesson-name">{{ lesson.name }}</span>
-          <i class="codicon" :class="workspace.passedLessons.includes(lesson.id) ? 'codicon-check' : research.progress.started.includes(lesson.id) ? 'codicon-circle-filled' : 'codicon-circle-outline'" :title="workspace.passedLessons.includes(lesson.id) ? '已完成三道习题' : research.progress.started.includes(lesson.id) ? '练习中' : '待学习'" aria-hidden="true" />
+          <KnowledgeMasteryMark :lesson-id="lesson.id" /><i v-if="!workspace.isKnowledgeSelfMastered(lesson.id)" class="codicon" :class="workspace.passedLessons.includes(lesson.id) ? 'codicon-check' : research.progress.started.includes(lesson.id) ? 'codicon-circle-filled' : 'codicon-circle-outline'" :title="workspace.passedLessons.includes(lesson.id) ? '已完成三道习题' : research.progress.started.includes(lesson.id) ? '练习中' : '待学习'" aria-hidden="true" />
         </button>
           </div>
         </template>

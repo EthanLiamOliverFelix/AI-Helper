@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KnowledgeMasteryButton from './KnowledgeMasteryButton.vue'
 import { computed, ref, watch, useId } from 'vue'
 import { invoke } from '@tauri-apps/api/core'
 import type { DraftFileInfo } from '../types'
@@ -9,6 +10,7 @@ import { stripResearchListMarker } from '../utils/researchText'
 import { showPracticeBesideCode } from '../workbench/researchLayout'
 import { QUIZ_LABELS } from '../utils/knowledgeQuiz'
 import { EXERCISE_TIER_LABELS, exerciseTier } from '../utils/researchGeneration'
+import { splitCodingStatement } from '../utils/codingStatement'
 import { curriculumEntry } from '../data/researchCatalog'
 import { exerciseCovers } from '../data/mvpLessons'
 import { FOUNDATION_LESSONS } from '../data/foundationLessons'
@@ -58,6 +60,8 @@ const typeOf=(item:typeof exercises.value[number])=>item.quiz?.kind??'code'
 const categories=computed(()=>[...Object.entries(QUIZ_LABELS).map(([id,name])=>({id,name,icon:'checklist',items:exercises.value.filter(item=>typeOf(item)===id)})),{id:'code',name:'编码题',icon:'code',items:exercises.value.filter(item=>!item.quiz)}].filter(item=>item.items.length))
 const current = computed(() => categories.value.find(category => category.id === active.value) ?? categories.value[0])
 const selected = computed(() => current.value?.items.find(item => item.id === workspace.selectedExerciseId) ?? current.value?.items[0])
+const codingContent = computed(() => splitCodingStatement(selected.value?.statement ?? ''))
+const codingHints = computed(() => [...(selected.value?.hints ?? []), ...codingContent.value.hints])
 const completed = (id: string) => workspace.data.completedExercises.includes(id)
 const done = computed(() => exercises.value.filter(item => completed(item.id)).length)
 const index = computed(() => current.value?.items.findIndex(item => item.id === selected.value?.id) ?? -1)
@@ -119,7 +123,7 @@ async function confirmComplete() {
 
 <template>
   <div class="knowledge-workspace" :class="{focused}">
-    <header class="knowledge-heading"><div><p class="breadcrumb">{{ path }}</p><h1>{{ title }}</h1></div><div class="heading-actions"><button @click="workbench.openNotes()"><i aria-hidden="true" class="codicon codicon-notebook" />笔记</button><button @click="askAi"><i aria-hidden="true" class="codicon codicon-sparkle" />问 AI</button></div></header>
+    <header class="knowledge-heading"><div><p class="breadcrumb">{{ path }}</p><h1>{{ title }}</h1></div><div class="heading-actions"><KnowledgeMasteryButton :lesson-id="lessonId" /><button @click="workbench.openNotes()"><i aria-hidden="true" class="codicon codicon-notebook" />笔记</button><button @click="askAi"><i aria-hidden="true" class="codicon codicon-sparkle" />问 AI</button></div></header>
     <KnowledgeLearningCard :lesson-id="lessonId" :fallback="brief" :done="done" :total="exercises.length" />
     <div class="exercise-toolbar"><div v-if="categories.length" class="exercise-tabs" role="tablist" aria-label="题型分类"><button v-for="category in categories" :id="`${panelId}-${category.id}`" :key="category.id" role="tab" :aria-selected="active===category.id" :aria-controls="panelId" :class="{active:active===category.id}" @click="selectCategory(category.id)"><i aria-hidden="true" class="codicon" :class="`codicon-${category.icon}`" />{{category.name}}<small>{{category.items.length}}</small></button></div><div class="toolbar-actions"><button class="new-question" @click="generate"><i aria-hidden="true" class="codicon codicon-add" />生成新题目</button><button :aria-pressed="focused" @click="focused=!focused"><i aria-hidden="true" class="codicon" :class="focused?'codicon-layout-sidebar-left':'codicon-layout-sidebar-left-off'" />{{focused?'展开题目目录':'聚焦模式'}}</button></div></div>
     <div :id="panelId" ref="layout" class="exercise-layout" :class="{focused,resizing}" :style="{'--directory-ratio':`${directoryRatio}%`}" :role="categories.length?'tabpanel':undefined" :aria-labelledby="categories.length?`${panelId}-${active}`:undefined">
@@ -135,15 +139,15 @@ async function confirmComplete() {
           <div class="question-heading"><div><span class="eyebrow">{{selected.quiz?QUIZ_LABELS[selected.quiz.kind]:EXERCISE_TIER_LABELS[exerciseTier(selected)]}} · {{selected.source==='builtin'?'推荐练习':'自建练习'}}</span><h2>{{selected.title}}</h2></div><button v-if="selected.source!=='builtin'" :disabled="busy" @click="editing=!editing">{{editing?'取消编辑':'编辑题目'}}</button></div>
           <PracticeExerciseEditor v-if="editing" :key="selected.id" :exercise="selected" :busy="busy" @save="saveEdit" @cancel="editing=false" />
           <template v-else>
-            <ResearchStatement :text="selected.statement" />
+            <ResearchStatement :text="selected.quiz ? selected.statement : codingContent.statement" />
             <QuizAnswer v-if="selected.quiz" :key="selected.id" :exercise="selected" />
             <template v-else>
               <section v-if="selected.requirements.length"><h3>实现要求</h3><ol><li v-for="(requirement, i) in selected.requirements" :key="i"><ResearchStatement :text="stripResearchListMarker(requirement)" /></li></ol></section>
               <div class="code-actions"><button class="primary" :disabled="busy" @click="openCode"><i aria-hidden="true" class="codicon codicon-code" />{{busy?'正在打开…':selected.path?'打开练习代码':'创建练习代码'}}</button><span>{{completed(selected.id)?'✓ 已完成':'保存代码后，使用工具栏“检查答案”验收。'}}</span></div>
               <button v-if="!hasAutomaticCheck(selected)" :disabled="busy" @click="confirmComplete">{{completed(selected.id)?'取消完成确认':'我已完成实验并能解释结果'}}</button>
               <details v-if="selected.acceptance?.length" class="support"><summary>本题验收要求</summary><ul><li v-for="(item,i) in selected.acceptance" :key="i"><ResearchStatement :text="item" /></li></ul></details>
-              <details class="support"><summary>提示与代码模板</summary><ul v-if="selected.hints.length"><li v-for="(hint,i) in selected.hints" :key="i"><ResearchStatement :text="stripResearchListMarker(hint)" /></li></ul><pre><code>{{selected.starter||'# 从空白文件开始实现'}}</code></pre></details>
               <section v-if="selected.observations?.length"><h3>观察与解释</h3><ul><li v-for="(item,i) in selected.observations" :key="i"><ResearchStatement :text="item" /></li></ul></section>
+              <details class="support"><summary>提示，代码模板和易错点</summary><ul v-if="codingHints.length"><li v-for="(hint,i) in codingHints" :key="i"><ResearchStatement :text="stripResearchListMarker(hint)" /></li></ul><pre><code>{{selected.starter||'# 从空白文件开始实现'}}</code></pre></details>
             </template>
             <footer class="question-footer"><span>第 {{index+1}} / {{current?.items.length}} 题</span><div><button :disabled="index<=0" @click="select(current!.items[index-1].id)">上一题</button><button :disabled="index+1>=(current?.items.length??0)" @click="select(current!.items[index+1].id)">下一题</button></div></footer>
           </template>

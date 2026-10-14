@@ -7,11 +7,12 @@ import vue from "@vitejs/plugin-vue";
 const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
-export default defineConfig(async () => ({
+export default defineConfig(async ({ mode }) => ({
   plugins: [vue(), {
     name:'local-pdf-reading-assets',
     apply:'build',
     generateBundle(){
+      if (mode === 'mobile') return
       for(const directory of ['cmaps','standard_fonts','wasm']){
         const root=resolve('node_modules/pdfjs-dist',directory)
         for(const file of readdirSync(root,{withFileTypes:true})) if(file.isFile()) this.emitFile({type:'asset',fileName:`pdfjs/${directory}/${file.name}`,source:readFileSync(resolve(root,file.name))})
@@ -19,7 +20,9 @@ export default defineConfig(async () => ({
     },
   }],
   build: {
+    outDir: mode === 'mobile' ? 'dist-mobile' : 'dist',
     rollupOptions: {
+      input: mode === 'mobile' ? resolve('mobile.html') : { main: resolve('index.html'), mobile: resolve('mobile.html') },
       output: {
         manualChunks(id) {
           if (id.includes('node_modules/monaco-editor') || id.includes('@guolao/vue-monaco-editor')) return 'editor'

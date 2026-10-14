@@ -1,4 +1,7 @@
 import { invoke } from '@tauri-apps/api/core'
+import { Capacitor } from '@capacitor/core'
+import { Preferences } from '@capacitor/preferences'
+import { LEARNING_RECORD_KEYS, type LearningRecord } from './utils/learningRecord'
 
 export interface DataCenterInfo {
   path: string
@@ -38,6 +41,7 @@ export type DataCenterKey =
   | 'research-workspace'
   | 'settings'
   | 'ai-config'
+  | 'mentor-history'
   | 'practice-review'
   | 'problem-sets'
   | 'problem-set-groups'
@@ -61,6 +65,7 @@ const legacyKeys: Record<DataCenterKey, string> = {
   'research-workspace': 'ai-helper-research-workspace-v1',
   settings: 'ai-helper-settings',
   'ai-config': 'ai-helper-ai-config',
+  'mentor-history': 'ai-helper-mentor-history',
   'practice-review': 'ai-helper-practice-review-v1',
   'problem-sets': 'ai-helper-problem-sets-v1',
   'problem-set-groups': 'ai-helper-problem-set-groups-v1',
@@ -79,6 +84,7 @@ const legacyKeys: Record<DataCenterKey, string> = {
 const cache = new Map<DataCenterKey, unknown>()
 let runtimeInfo: DataCenterInfo | null = null
 let backendAvailable = false
+let androidAvailable = false
 let writeQueue: Promise<void> = Promise.resolve()
 
 function cloneJson<T>(value: T): T {
@@ -93,6 +99,18 @@ function readLegacy(key: DataCenterKey): unknown {
 }
 
 export async function initializeDataCenter() {
+  if (Capacitor.isNativePlatform()) {
+    androidAvailable = true
+    for (const key of Object.keys(legacyKeys) as DataCenterKey[]) {
+      const stored = await Preferences.get({ key })
+      if (stored.value !== null) cache.set(key, JSON.parse(stored.value))
+      else {
+        const legacy = readLegacy(key)
+        if (legacy !== undefined) { await Preferences.set({ key, value: JSON.stringify(legacy) }); cache.set(key, legacy) }
+      }
+    }
+    return
+  }
   try {
     runtimeInfo = await invoke<DataCenterInfo>('get_data_center_info')
     backendAvailable = true
@@ -130,6 +148,10 @@ export function getDataCenterValue<T>(key: DataCenterKey, fallback: T): T {
 export function saveDataCenterValue(key: DataCenterKey, value: unknown): Promise<void> {
   const snapshot = cloneJson(value)
   cache.set(key, snapshot)
+  if (androidAvailable) {
+    writeQueue = writeQueue.catch(() => undefined).then(() => Preferences.set({ key, value: JSON.stringify(snapshot) }))
+    return writeQueue
+  }
   if (!backendAvailable) {
     localStorage.setItem(legacyKeys[key], JSON.stringify(snapshot))
     return Promise.resolve()
@@ -187,4 +209,45 @@ export function exportDataCenter() {
 
 export function importDataCenter() {
   return invoke<DataCenterOperationResult | null>('import_data_center')
+}
+
+export async function downloadLearningRecord(record: LearningRecord) {
+  const content = JSON.stringify(record, null, 2)
+  if (Capacitor.isNativePlatform()) {
+    const [{ Filesystem, Directory, Encoding }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
+    const filename = `AI-Helper-Learning-${record.exportedAt.replace(/[:.]/g, '-')}.json`
+    const result = await Filesystem.writeFile({ path: filename, data: content, directory: Directory.Cache, encoding: Encoding.UTF8 })
+    await Share.share({ title: '导出学习记录', files: [result.uri], dialogTitle: '保存或分享学习记录' })
+    return filename
+  }
+  if (backendAvailable) return invoke<string | null>('export_learning_record', { content })
+  const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }))
+  const anchor = document.createElement('a')
+  anchor.href = url; anchor.download = `AI-Helper-学习记录-${record.exportedAt.slice(0, 10)}.json`
+  anchor.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  return anchor.download
+}
+
+export async function restoreLearningRecord(record: LearningRecord) {
+  await flushDataCenterWrites()
+  if (androidAvailable) {
+    const previous = await Promise.all(LEARNING_RECORD_KEYS.map(async key => ({ key, value: (await Preferences.get({ key })).value })))
+    await Preferences.set({ key: 'before-learning-import', value: JSON.stringify(previous) })
+    try { for (const key of LEARNING_RECORD_KEYS) await Preferences.set({ key, value: JSON.stringify(record.data[key]) }) }
+    catch (error) { for (const item of previous) { if (item.value === null) await Preferences.remove({ key: item.key }); else await Preferences.set({ key: item.key, value: item.value }) }; throw error }
+  } else if (backendAvailable) {
+    await invoke('import_learning_record', { data: record.data })
+  } else {
+    const previous = LEARNING_RECORD_KEYS.map(key => [legacyKeys[key], localStorage.getItem(legacyKeys[key])] as const)
+    // Browser/mobile fallback keeps a recovery snapshot independent of imported state.
+    localStorage.setItem('ai-helper-before-learning-import', JSON.stringify(previous))
+    try {
+      for (const key of LEARNING_RECORD_KEYS) localStorage.setItem(legacyKeys[key], JSON.stringify(record.data[key]))
+    } catch (error) {
+      for (const [key, value] of previous) { if (value === null) localStorage.removeItem(key); else localStorage.setItem(key, value) }
+      throw error
+    }
+  }
+  for (const key of LEARNING_RECORD_KEYS) cache.set(key, cloneJson(record.data[key]))
 }

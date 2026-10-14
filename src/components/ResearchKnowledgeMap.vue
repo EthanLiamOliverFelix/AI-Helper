@@ -1,45 +1,64 @@
 <script setup lang="ts">
-import LearningProgressSummary from './LearningProgressSummary.vue'
-import { curriculumEntry } from '../data/researchCatalog'
-import { useLearningPlanStore, BUILTIN_PLAN_ID } from '../stores/learningPlanStore'
-import { computed, ref } from 'vue'
-import { RESEARCH_PRACTICE_STAGES, practiceNodeLocked, type ResearchPracticeNode } from '../data/researchPracticeTree'
-import { useResearchStore } from '../stores/researchStore'
+import { computed, ref, watch } from 'vue'
+import { useLearningPlanStore } from '../stores/learningPlanStore'
 import { useResearchWorkspaceStore } from '../stores/researchWorkspaceStore'
-const plans=useLearningPlanStore()
-const customNodes=computed(()=>plans.selectedPlan?.tree.map(item=>plans.practiceNodes.find(node=>node.id===item.lessonId)!).filter(Boolean)??[])
-const research = useResearchStore(), workspace = useResearchWorkspaceStore()
-const busy = ref(false), error = ref('')
-const locked = (node: ResearchPracticeNode) => practiceNodeLocked(node, workspace.passedLessons, workspace.passedNodes, workspace.data.skippedNodes)
-const reviewed = (id: string) => workspace.passedLessons.includes(id) || workspace.passedNodes.includes(id)
-const name = (id: string) => plans.practiceNodes.find(node => node.id === id)?.name ?? id
-function select(node: ResearchPracticeNode) {
-  if(curriculumEntry(node.id)){plans.selectCatalog(node.id);workspace.selectedPracticeNodeId='';workspace.selectedExerciseId='';return}
-  if (locked(node)) return
-  plans.selectedCatalogId=''
-  if (node.kind === 'lesson') research.selectedId = node.id
-  if (node.moduleId) workspace.moduleId = node.moduleId
-  workspace.selectedPracticeNodeId = node.id
-  workspace.practicePage = 'detail'
+import { useAiStore } from '../stores/aiStore'
+import { CURRICULUM_MODULES, TENSOR_LESSON_CHAPTERS } from '../data/researchCatalog'
+import { TENSOR_LESSONS } from '../data/researchCurriculum'
+import { LEARNING_OUTCOMES } from '../data/learningOutcomes'
+import { customOverviewSnapshot, modulePoints, overviewPrompt, parseLearningOverview, type OverviewPoint, type OverviewSnapshot } from '../utils/learningOverview'
+import { requestResearchGeneration } from '../utils/researchGeneration'
+
+const plans=useLearningPlanStore(),workspace=useResearchWorkspaceStore(),ai=useAiStore()
+const generating=ref(''),error=ref('')
+watch(()=>plans.selectedPlanId,()=>{error.value=''})
+function progress(id:string){
+ const exercises=workspace.data.exercises.filter(item=>item.lessonId===id&&!item.practiceSetId)
+ return {selfMastered:workspace.isKnowledgeSelfMastered(id),passed:workspace.passedLessons.includes(id),completed:exercises.filter(item=>workspace.data.completedExercises.includes(item.id)).length,total:exercises.length}
 }
-async function skip(node: ResearchPracticeNode) {
-  busy.value = true; error.value = ''
-  try { await workspace.setNodeSkipped(node.id, !workspace.data.skippedNodes.includes(node.id)) }
-  catch (cause) { error.value = String(cause) }
-  finally { busy.value = false }
+const snapshot=computed<OverviewSnapshot>(()=>plans.selectedPlan?customOverviewSnapshot(plans.selectedPlan,progress):{
+ name:'AI 科研学习 · 推荐计划',modules:CURRICULUM_MODULES.map(module=>({id:module.id,name:module.name,parentId:'',points:[...module.groups.flatMap(group=>group.topics.map(topic=>({id:topic.id,name:topic.name,objective:'',...progress(topic.id)}))),...TENSOR_LESSONS.filter(lesson=>module.groups.some(group=>group.id===TENSOR_LESSON_CHAPTERS[lesson.id])).map(lesson=>({id:lesson.id,name:lesson.name,objective:lesson.objective,...progress(lesson.id)}))]}))
+})
+function counts(points:OverviewPoint[]){return {total:points.length,passed:points.filter(point=>point.passed).length,mastered:points.filter(point=>point.selfMastered).length,completed:points.reduce((sum,point)=>sum+point.completed,0),exercises:points.reduce((sum,point)=>sum+point.total,0)}}
+const totals=computed(()=>counts(snapshot.value.modules.flatMap(module=>module.points)))
+const saved=computed(()=>plans.selectedPlan?.overview)
+const stale=computed(()=>!!saved.value&&saved.value.snapshot!==JSON.stringify(snapshot.value))
+const rows=computed(()=>snapshot.value.modules.map(module=>({ ...module,stats:counts(modulePoints(snapshot.value,module.id)),overview:saved.value?.modules.find(item=>item.id===module.id),goal:LEARNING_OUTCOMES[module.id]})))
+const percent=computed(()=>totals.value.total?Math.round(totals.value.passed/totals.value.total*100):0)
+const busy=computed(()=>generating.value===plans.selectedPlanId)
+async function generate(){
+ if(generating.value||!plans.selectedPlan)return
+ const planId=plans.selectedPlanId,captured=JSON.parse(JSON.stringify(snapshot.value)) as OverviewSnapshot
+ if(!captured.modules.some(module=>module.points.length)){error.value='请先添加知识点，再分析学习概况。';return}
+ generating.value=planId;error.value=''
+ try{const raw=await requestResearchGeneration(overviewPrompt(captured));await plans.saveOverview(planId,parseLearningOverview(raw,captured))}
+ catch(cause){if(plans.selectedPlanId===planId)error.value=String(cause)}
+ finally{generating.value=''}
 }
 </script>
 <template>
-<div class="skill-tree"><header v-if="plans.selectedPlanId===BUILTIN_PLAN_ID"><h1>知识点技能树</h1></header><div class="skill-overview"><LearningProgressSummary @select="select" /></div>
-<template v-if="plans.selectedPlanId!==BUILTIN_PLAN_ID"><h2>{{plans.selectedPlan?.name}} · 知识树</h2><button class="skip" @click="plans.manager={kind:'tree'}">＋ 手动添加知识树节点</button><p v-if="!customNodes.length">尚未添加知识树。题单可直接从左侧目录进入。</p><div class="cards"><article v-for="node in customNodes" :key="node.id" class="card" :class="{locked:locked(node),reviewed:reviewed(node.id)}"><button class="open-node" :disabled="locked(node)" @click="select(node)"><small>{{reviewed(node.id)?'✓ 已通过':locked(node)?'🔒 未解锁':'进入练习'}}</small><strong>{{node.name}}</strong><p>{{node.summary}}</p><em v-if="node.prerequisites.length">前置：{{node.prerequisites.map(name).join('、')}}</em></button><div class="card-footer"><span class="remaining-exercises">仍需练习 {{Math.max(0,3-workspace.completedCount(node.id))}} 题</span><button v-if="!reviewed(node.id)" class="skip" @click="skip(node)">{{workspace.data.skippedNodes.includes(node.id)?'取消跳过':'跳过'}}</button></div></article></div></template>
-<template v-else><section v-for="(stage,index) in RESEARCH_PRACTICE_STAGES" :key="stage.id" class="stage"><h2><small>阶段 {{ index + 1 }}</small>{{ stage.name }}</h2><div class="areas">
-<section v-for="area in stage.areas" :key="area.name" class="area"><h3>{{ area.name }}</h3><p>{{ area.summary }}</p><div class="cards">
-<article v-for="node in area.nodes" :key="node.id" class="card" :class="{locked:locked(node),reviewed:reviewed(node.id),skipped:workspace.data.skippedNodes.includes(node.id),project:node.kind==='project'}">
-<button class="open-node" :disabled="locked(node)" @click="select(node)"><small>{{ reviewed(node.id) ? '✓ 已通过' : workspace.data.skippedNodes.includes(node.id) ? '⏭ 已跳过' : locked(node) ? '🔒 未解锁' : research.progress.started.includes(node.id) ? '◐ 练习中' : '○ 进入实践' }}</small><strong>{{ node.name }}</strong><span>{{ node.kind==='project' ? '综合项目 · 模型训练' : node.kind==='planned' ? '实践内容规划中' : '专项练习 · 独立实现' }}</span><p>{{ node.summary }}</p><em v-if="node.prerequisites.length">前置：{{ node.prerequisites.map(name).join('、') }}</em></button>
-<div class="card-footer"><span v-if="node.kind === 'lesson'" class="remaining-exercises">仍需练习 {{ Math.max(0, 3 - workspace.completedCount(node.id)) }} 题</span><button v-if="!locked(node) && !reviewed(node.id)" class="skip" :disabled="busy" @click="skip(node)">{{ workspace.data.skippedNodes.includes(node.id) ? '取消跳过' : '跳过' }}</button></div>
-</article></div></section></div></section></template><p v-if="error" class="error" role="alert">{{ error }}</p></div>
+ <main class="learning-overview">
+  <header class="page-heading"><div><small>{{snapshot.name}}</small><h1>学习情况概览</h1><p>查看当前学习证据、学完后的能力目标与建议实践。</p></div><button v-if="plans.selectedPlan" class="generate" :disabled="!!generating||!ai.isConfigured||!totals.total" @click="generate"><i class="codicon codicon-sparkle" aria-hidden="true" />{{busy?'正在分析…':saved?'重新分析学习概况':'AI 分析学习概况'}}</button></header>
+  <section class="summary-card">
+   <div class="progress-heading"><h2>总体学习概况</h2><span>知识点通过 {{totals.passed}} / {{totals.total}} · {{percent}}%</span></div>
+   <div class="track" role="progressbar" aria-label="知识点通过率" :aria-valuenow="percent" aria-valuemin="0" aria-valuemax="100"><i :style="{width:`${percent}%`}" /></div>
+   <div class="metrics"><span><b>{{totals.mastered}}</b> 自查已掌握</span><span><b>{{totals.completed}} / {{totals.exercises}}</b> 已完成习题</span><span><b>{{snapshot.modules.filter(module=>!module.parentId).length}}</b> 大模块</span></div>
+   <p class="evidence-note">自查掌握或习题达标，满足任一条件即算知识点通过；习题完成数量单独统计。</p>
+   <div v-if="!plans.selectedPlan" class="capabilities"><section><h3>当前情况</h3><p>{{totals.passed?'已有知识点通过自查掌握或习题达标，可结合各模块的完成情况继续巩固。':'尚未形成知识点通过记录，先从工具环境、Python 或已有基础对应的模块开始。'}}</p></section><section><h3>学完后的能力</h3><p>基础主线完成后，能够组织可复现实验、处理数据、训练和评估小模型；拓展方向完成后，可在相应领域完成一个范围明确的小项目或核心实验复现。</p></section><section><h3>建议最终实践</h3><p>选择一个研究问题，交付数据处理、基线模型、训练与评测脚本及实验报告。比较至少一组对照结果，并在新环境中复现。工具类学习也可以交付一个可验证的数据或实验管理工具。</p></section></div>
+   <div v-else-if="saved" class="capabilities"><section><h3>当前能力与缺口</h3><p>{{saved.overall.current}}</p></section><section><h3>学完后的能力</h3><p>{{saved.overall.outcome}}</p></section><section><h3>建议最终实践</h3><p>{{saved.overall.practice}}</p></section></div>
+   <p v-else class="empty">{{totals.total?'点击“AI 分析学习概况”，根据现有模块和完成情况生成能力分析与实践建议。':'添加模块与知识点后，可以生成总体和各模块的学习概况。'}}</p>
+   <p v-if="plans.selectedPlan&&!ai.isConfigured" class="notice">请先在设置中配置导师模型。</p>
+   <p v-if="saved" class="notice">分析时间：{{new Date(saved.generatedAt).toLocaleString()}}<span v-if="stale"> · 模块或完成情况已变化，请重新分析。</span></p>
+   <p v-if="error" class="error" role="alert">{{error}}</p>
+  </section>
+  <h2 class="modules-heading">模块学习概况</h2>
+  <div class="module-grid"><article v-for="row in rows" :key="row.id" class="module-card"><header><h2>{{row.name}}</h2><span>{{row.stats.passed}} / {{row.stats.total}} 知识点通过</span></header><p class="module-progress">自查掌握 {{row.stats.mastered}} · 习题完成 {{row.stats.completed}} / {{row.stats.exercises}}</p>
+   <template v-if="!plans.selectedPlan"><h3>学完后的能力</h3><p>{{row.goal?.outcome}}</p><h3>建议实践</h3><p>{{row.goal?.practice}}</p></template>
+   <template v-else-if="row.overview"><h3>当前能力与缺口</h3><p>{{row.overview.current}}</p><h3>学完后的能力</h3><p>{{row.overview.outcome}}</p><h3>建议实践</h3><p>{{row.overview.practice}}</p></template>
+   <p v-else class="empty">{{row.stats.total?'等待 AI 分析此模块的学习目标与实践建议。':'模块暂无知识点，添加内容后再分析。'}}</p>
+  </article></div>
+ </main>
 </template>
 <style scoped>
-.skill-tree{height:100%;overflow:auto;padding:28px;box-sizing:border-box;background:var(--color-bg-deep);color:var(--color-text-primary)}header small{color:var(--color-accent-text);letter-spacing:2px}h1{font-size:26px}p{font-size:13px;color:var(--color-text-muted);line-height:1.7}.stage{display:grid;grid-template-columns:120px 1fr;gap:24px;border-top:1px solid var(--color-border);padding:24px 0}.stage h2{font-size:17px;margin:8px 0}.stage h2 small{display:block;margin-bottom:10px;font-size:12px;color:var(--color-text-muted)}.areas{min-width:0}.area{margin-bottom:28px}h3{margin:0;font-size:16px}.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:14px}.card{display:flex;flex-direction:column;border:1px solid var(--color-border);border-radius:10px;background:var(--color-bg-panel);padding:18px;min-height:195px}.open-node{border:0;background:transparent;color:inherit;text-align:left;padding:0;cursor:pointer;flex:1}.open-node small,.open-node strong,.open-node span,.open-node em{display:block}.open-node small{font-size:12px;margin-bottom:15px}.open-node strong{font-size:19px}.open-node span{color:var(--color-text-muted);font-size:12px;margin-top:8px}.open-node em{font-style:normal;font-size:11px;color:var(--color-text-muted);line-height:1.6}.card-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;min-height:30px}.remaining-exercises{font-size:12px;color:var(--color-text-secondary)}.skip{margin-left:auto;padding:6px 12px;border:1px solid var(--color-border);border-radius:5px;background:var(--color-bg-deep);color:var(--color-text-secondary);cursor:pointer}.card:hover:not(.locked){border-color:var(--color-accent)}.reviewed{border-color:var(--color-success);background:color-mix(in srgb,var(--color-success) 12%,var(--color-bg-panel))}.skipped{border-style:dashed;border-color:#b69c45}.locked{opacity:.48}.locked button{cursor:default}.project .open-node span{color:var(--color-accent-text)}.error{color:var(--color-danger)}@media(max-width:720px){.stage{grid-template-columns:1fr;gap:12px}.stage h2 small{display:inline;margin-right:12px}.skill-tree{padding:18px}}
+.learning-overview{height:100%;overflow:auto;box-sizing:border-box;padding:28px;background:var(--color-bg-deep);color:var(--color-text-primary)}.page-heading{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:22px}.page-heading small{color:var(--color-accent-text)}h1{font-size:26px;margin:8px 0}h2{font-size:17px;margin:0}h3{font-size:13px;margin:18px 0 6px}p{font-size:13px;line-height:1.8;color:var(--color-text-secondary);margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}.generate{display:inline-flex;align-items:center;gap:7px;padding:10px 14px;background:var(--color-accent-surface);border:1px solid var(--color-border);border-radius:6px;color:var(--color-accent-text);white-space:nowrap;cursor:pointer}.generate:disabled{opacity:.5;cursor:default}.summary-card,.module-card{padding:22px;border:1px solid var(--color-border);border-radius:10px;background:var(--color-bg-panel)}.progress-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.progress-heading span,.module-card header span{font-size:12px;color:var(--color-accent-text)}.track{height:5px;border-radius:4px;background:var(--color-bg-control);overflow:hidden;margin:18px 0}.track i{display:block;height:100%;background:var(--color-accent)}.metrics{display:flex;flex-wrap:wrap;gap:28px;margin:18px 0}.metrics span{font-size:12px;color:var(--color-text-muted)}.metrics b{font-size:20px;color:var(--color-text-primary);margin-right:8px}.evidence-note,.notice,.module-progress{font-size:12px;color:var(--color-text-muted)}.capabilities{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;border-top:1px solid var(--color-border);margin-top:18px}.capabilities h3{color:var(--color-accent-text)}.modules-heading{margin:26px 0 16px}.module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}.module-card header{display:flex;flex-direction:column;gap:8px}.empty{color:var(--color-text-muted);padding:12px 0}.error{color:var(--color-danger)}@media(max-width:850px){.capabilities{grid-template-columns:1fr;gap:0}.page-heading{align-items:flex-start;flex-direction:column}.progress-heading{flex-wrap:wrap}}@media(max-width:500px){.learning-overview{padding:18px}.module-grid{grid-template-columns:1fr}}
 </style>
-<style scoped>.skill-overview{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:22px;align-items:start}@media(max-width:800px){.skill-overview{grid-template-columns:1fr}}</style>
