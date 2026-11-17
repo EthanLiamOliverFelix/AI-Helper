@@ -11,7 +11,7 @@ describe('knowledge card coverage and learning boundaries',()=>{
    expect(card.knowledge.length).toBeGreaterThan(0);expect(card.acceptance[0].length).toBeGreaterThan(10)
    expect(card.knowledge.join('')).not.toBe(`理解「${topic.name}」的核心概念`)
    expect(card.sourceIds.length).toBeGreaterThan(0)
-   for(const id of card.sourceIds){const source=KNOWLEDGE_SOURCES[id];expect(new URL(source.url).protocol).toBe('https:');expect(source.checkedAt).toBe('2026-10-06')}
+   for(const id of card.sourceIds){const source=KNOWLEDGE_SOURCES[id];expect(new URL(source.url).protocol).toBe('https:');expect(source.checkedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/)}
   }
  })
  it('disambiguates Python functions and mathematical functions, including sample meanings',()=>{

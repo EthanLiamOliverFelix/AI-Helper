@@ -1,5 +1,6 @@
 // Recommended curriculum: goals describe capability after study, not proven mastery.
 export const LEARNING_OUTCOMES:Record<string,{outcome:string;practice:string}>={
+ E13:{outcome:'能解释 VLA 从视觉与语言到动作的映射，组织示范轨迹并开展预算受控的策略适配与评测。',practice:'使用公开示范数据与 SmolVLA 建立离线基线，完成小规模微调；有兼容环境时开展仿真闭环对照，明确未做真机验证的边界。'},
  C00:{outcome:'能管理项目文件、Python 环境和 Git 版本，记录并重建一个小型实验环境。',practice:'整理一个可复现实验工作区：包含依赖文件、运行说明、Git 提交与实验记录，在新环境中成功运行。'},
  C01:{outcome:'能用 Python 编写模块化数据处理程序，处理输入、异常、文件与基本对象。',practice:'实现实验日志统计工具：读取记录、校验异常数据、汇总指标并导出结果，用样例检查输出。'},
  C02:{outcome:'能解释向量、矩阵、概率与梯度在算法中的作用，完成基础推导和数值检验。',practice:'实现线性回归与梯度检查：比较解析梯度和有限差分，展示损失下降及误差范围。'},

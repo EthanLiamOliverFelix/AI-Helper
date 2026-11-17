@@ -2057,7 +2057,7 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
         "topics": [
           {
             "id": "C06-g01-09",
-            "name": "多层感知机"
+            "name": "多层感知机（MLP，前馈神经网络）"
           },
           {
             "id": "C06-g01-10",
@@ -2899,12 +2899,12 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
           },
           {
             "id": "E01-15",
-            "name": "循环状态",
+            "name": "循环神经网络（RNN）与循环状态",
             "kind": "optional"
           },
           {
             "id": "E01-16",
-            "name": "LSTM 门控",
+            "name": "长短期记忆网络（LSTM）与门控",
             "kind": "optional"
           }
         ]
@@ -2966,7 +2966,7 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
           },
           {
             "id": "E01-26",
-            "name": "前馈子层",
+            "name": "前馈子层（FFN）",
             "kind": "core"
           },
           {
@@ -3017,7 +3017,7 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
           },
           {
             "id": "E01-35",
-            "name": "指令微调",
+            "name": "监督指令微调（SFT）",
             "kind": "advanced"
           },
           {
@@ -3060,6 +3060,17 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
             "id": "E01-42",
             "name": "推理接口",
             "kind": "core"
+          }
+        ]
+      },
+      {
+        "id": "E01-post-training",
+        "name": "大模型后训练总览",
+        "topics": [
+          {
+            "id": "E01-POST-01",
+            "name": "后训练：SFT、偏好优化与 RLHF",
+            "kind": "advanced"
           }
         ]
       }
@@ -3241,6 +3252,32 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
             "id": "E02-30",
             "name": "视觉推理流程",
             "kind": "core"
+          }
+        ]
+      },
+      {
+        "id": "E02-yolo",
+        "name": "YOLO 目标检测实战",
+        "topics": [
+          {
+            "id": "E02-YOLO-01",
+            "name": "YOLO 检测流程与版本边界",
+            "kind": "advanced"
+          },
+          {
+            "id": "E02-YOLO-02",
+            "name": "YOLO 数据标注与划分",
+            "kind": "advanced"
+          },
+          {
+            "id": "E02-YOLO-03",
+            "name": "YOLO 小数据集微调",
+            "kind": "advanced"
+          },
+          {
+            "id": "E02-YOLO-04",
+            "name": "YOLO 误检漏检与项目交付",
+            "kind": "advanced"
           }
         ]
       }
@@ -4837,8 +4874,68 @@ export const CURRICULUM_MODULES: CurriculumModule[] = [
         ]
       }
     ]
+  },
+  {
+    "id": "E13",
+    "name": "VLA 与具身智能（进阶专题）",
+    "stage": "extension",
+    "groups": [
+      {
+        "id": "E13-chapter-01",
+        "name": "从多模态感知到动作策略",
+        "topics": [
+          {
+            "id": "E13-01",
+            "name": "VLA：视觉、语言与动作",
+            "kind": "advanced"
+          },
+          {
+            "id": "E13-02",
+            "name": "机器人状态、坐标与动作空间",
+            "kind": "advanced"
+          },
+          {
+            "id": "E13-03",
+            "name": "示范轨迹与时序对齐",
+            "kind": "advanced"
+          },
+          {
+            "id": "E13-04",
+            "name": "行为克隆与动作分块",
+            "kind": "advanced"
+          }
+        ]
+      },
+      {
+        "id": "E13-chapter-02",
+        "name": "SmolVLA 小实验与仿真验收",
+        "topics": [
+          {
+            "id": "E13-05",
+            "name": "SmolVLA 模型与数据适配",
+            "kind": "advanced"
+          },
+          {
+            "id": "E13-06",
+            "name": "VLA 小规模微调与基线",
+            "kind": "advanced"
+          },
+          {
+            "id": "E13-07",
+            "name": "闭环执行与任务成功率",
+            "kind": "advanced"
+          },
+          {
+            "id": "E13-08",
+            "name": "VLA 项目交付与硬件边界",
+            "kind": "advanced"
+          }
+        ]
+      }
+    ]
   }
 ]
+
 export const CURRICULUM_TOPICS = CURRICULUM_MODULES.flatMap(module => module.groups.flatMap(group => group.topics))
 export const TENSOR_LESSON_CHAPTERS: Record<string, string> = {
   'tensor-create': 'C04-chapter-02',

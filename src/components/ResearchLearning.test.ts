@@ -22,13 +22,13 @@ beforeEach(() => setActivePinia(createPinia()))
 async function render(practice = false) { return renderToString(createSSRApp(LearningPanel, { practice })) }
 describe('research tutorial and training views', () => {
   it('shows the same complete names-only curriculum in tutorial and practice directories', async () => {
-    expect(CURRICULUM_TOPICS).toHaveLength(880)
+    expect(CURRICULUM_TOPICS).toHaveLength(893)
     expect(CURRICULUM_MODULES.every(module=>module.groups.length>1&&module.groups.every(group=>group.name!==module.name&&group.topics.length>0))).toBe(true)
     const tensor=CURRICULUM_MODULES.find(module=>module.id==='C04')!
     for (const lesson of TENSOR_LESSONS) expect(tensor.groups.some(group=>group.id===TENSOR_LESSON_CHAPTERS[lesson.id])).toBe(true)
     expect(CURRICULUM_MODULES.filter(item=>item.stage==='common')).toHaveLength(10)
-    expect(CURRICULUM_MODULES.filter(item=>item.stage==='extension')).toHaveLength(12)
-    expect(CURRICULUM_MODULES.filter(item=>item.stage==='extension').flatMap(item=>item.groups.flatMap(group=>group.topics))).toHaveLength(338)
+    expect(CURRICULUM_MODULES.filter(item=>item.stage==='extension')).toHaveLength(13)
+    expect(CURRICULUM_MODULES.filter(item=>item.stage==='extension').flatMap(item=>item.groups.flatMap(group=>group.topics))).toHaveLength(351)
     expect(new Set(CURRICULUM_TOPICS.map(item=>item.id)).size).toBe(CURRICULUM_TOPICS.length)
     for (const practice of [false,true]) {
       const html=await renderToString(createSSRApp(ResearchNavigator,{practice}))

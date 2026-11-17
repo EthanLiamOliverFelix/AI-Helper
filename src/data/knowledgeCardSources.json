@@ -642,5 +642,40 @@
     "language": "英文",
     "level": "详情章节",
     "checkedAt": "2026-10-06"
+  },
+  "yolo-detect": {
+    "title": "Ultralytics：目标检测任务",
+    "url": "https://docs.ultralytics.com/tasks/detect/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-11-18"
+  },
+  "yolo-train": {
+    "title": "Ultralytics：模型训练",
+    "url": "https://docs.ultralytics.com/modes/train/",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-11-18"
+  },
+  "lerobot-smolvla": {
+    "title": "LeRobot：SmolVLA 训练与使用",
+    "url": "https://huggingface.co/docs/lerobot/smolvla",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-11-18"
+  },
+  "trl-sft": {
+    "title": "TRL：监督微调 SFT",
+    "url": "https://huggingface.co/docs/trl/sft_trainer",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-11-18"
+  },
+  "trl-dpo": {
+    "title": "TRL：偏好优化 DPO",
+    "url": "https://huggingface.co/docs/trl/dpo_trainer",
+    "language": "英文",
+    "level": "详情章节",
+    "checkedAt": "2026-11-18"
   }
 }
