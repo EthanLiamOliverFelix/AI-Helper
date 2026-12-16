@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping improve ACM Helper.
+Thank you for helping improve AI Helper.
 
 ## Development setup
 
