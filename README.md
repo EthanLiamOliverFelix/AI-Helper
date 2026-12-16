@@ -1,10 +1,5 @@
 # AI Helper
 
-[[https://img.shields.io/badge/version-19.2.0-blue.svg]](docs/releases/19.2.0.md)
-[[https://img.shields.io/badge/License-MIT-green.svg]](LICENSE)
-[[https://img.shields.io/badge/Tauri%202%20%7C%20Rust%20%7C%20Vue%203%20%7C%20Capacitor%208-orange.svg]](#技术栈)
-[[https://img.shields.io/badge/tests-443%20passed-brightgreen.svg]](#测试与验证)
-
 **AI Helper** 是一个本地优先（Local-First）的跨端 AI 科研学习与编码练习工作台，衍生自开源算法竞赛工作台 [ACM Helper](https://github.com/EthanLiamOliverFelix/ACM-Helper)。项目采用 **Rust + Tauri 2 + Vue 3 + TypeScript** 构建 Windows 桌面端，并通过 **Capacitor 8** 封装 Android 随身学习端，覆盖从体系化知识梳理、客观题自测到本地 Python / PyTorch 编码练习的完整科研学习闭环。
 
 > 建议在此处补充 1–2 张界面截图（例如：`[docs/assets/desktop-preview.png]` 与 `[docs/assets/mobile-preview.png]`），方便访问者直观了解界面效果。
