@@ -2,6 +2,7 @@
 
 **AI Helper** 是一个本地优先（Local-First）的跨端 AI 科研学习与编码练习工作台，衍生自开源算法竞赛工作台 [ACM Helper](https://github.com/EthanLiamOliverFelix/ACM-Helper)。项目采用 **Rust + Tauri 2 + Vue 3 + TypeScript** 构建 Windows 桌面端，并通过 **Capacitor 8** 封装 Android 随身学习端，覆盖从体系化知识梳理、客观题自测到本地 Python / PyTorch 编码练习的完整科研学习闭环。
 
+[快速演示 · 从 VLA 学习路线到本地张量练习](docs/research-demo.md)
 
 ## 核心亮点
 
